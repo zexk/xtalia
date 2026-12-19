@@ -50,7 +50,18 @@
           }:
           pkgs.writeText "theme.h" ''
             #define FONT_FAMILY "${font}, ${cjkFamily}, ${lastFamily}"
-            #define FALLBACK_FILES "${cjkFile}", "${lastFile}"
+            #define FALLBACK_DIR "${
+              pkgs.linkFarm "xtalia-fallback-fonts" [
+                {
+                  name = "cjk.otf";
+                  path = cjkFile;
+                }
+                {
+                  name = "last.otf";
+                  path = lastFile;
+                }
+              ]
+            }"
             #define CJK_FAMILY "${cjkFamily}"
             #define SERVICES ${list services}
             #define SITES ${list sites}

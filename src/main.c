@@ -144,8 +144,34 @@ static int listen_sock(void)
 	return fd;
 }
 
+/* Only the tab on screen is set up before the first draw; init_rest does
+ * the others one per idle pass, so the window fills in without waiting on
+ * mpd, D-Bus and the rest. */
+static int inited[NTABS];
+
+static void ensure_init(int i)
+{
+	if (inited[i])
+		return;
+	inited[i] = 1;
+	if (tabs[i]->init)
+		tabs[i]->init();
+}
+
+static gboolean init_rest(gpointer u)
+{
+	(void)u;
+	for (int i = 0; i < NTABS; i++)
+		if (!inited[i]) {
+			ensure_init(i);
+			return G_SOURCE_CONTINUE;
+		}
+	return G_SOURCE_REMOVE;
+}
+
 static void draw(void)
 {
+	ensure_init(cur);
 	cairo_t *cr = cairo_create(surf);
 	cairo_push_group(cr);
 
@@ -239,6 +265,7 @@ static void on_key(XKeyEvent *e)
 	int n = XLookupString(e, text, sizeof text - 1, NULL, NULL);
 	text[n > 0 ? n : 0] = '\0';
 	if (ui_capture) {
+		ensure_init(cur);
 		tabs[cur]->key(ks, e->state, text);
 		return;
 	}
@@ -259,6 +286,7 @@ static void on_key(XKeyEvent *e)
 		pending_g = 1;
 	else if (tabs[cur]->key) {
 		/* tabs see gg and G as Home and End */
+		ensure_init(cur);
 		tabs[cur]->key(ks == XK_g ? XK_Home : ks == XK_G ? XK_End : ks, e->state, text);
 		return;
 	}
@@ -268,6 +296,7 @@ static void on_key(XKeyEvent *e)
 static void on_click(XButtonEvent *e)
 {
 	if (e->y >= BORDER + TAB_H) {
+		ensure_init(cur);
 		if (tabs[cur]->click)
 			tabs[cur]->click(e->x, e->y, e->button);
 		return;
@@ -391,11 +420,11 @@ int main(int argc, char **argv)
 	surf = cairo_xlib_surface_create(dpy, win, DefaultVisual(dpy, DefaultScreen(dpy)),
 					 WIN_W, WIN_H);
 	/* not installed system-wide; Pango falls back to them through FONT_FAMILY.
+	 * Added as a directory so fontconfig caches the scan in ~/.cache/fontconfig
+	 * instead of reading both files on every start.
 	 * The CJK font's 12px design is asked for at 16 or 32 px, so scale it back to a whole
 	 * multiple of 12 or it smears. */
-	static const char *fallback[] = {FALLBACK_FILES};
-	for (size_t i = 0; i < G_N_ELEMENTS(fallback); i++)
-		FcConfigAppFontAddFile(NULL, (const FcChar8 *)fallback[i]);
+	FcConfigAppFontAddDir(NULL, (const FcChar8 *)FALLBACK_DIR);
 	FcConfigParseAndLoadFromMemory(FcConfigGetCurrent(), (const FcChar8 *)
 		"<fontconfig><match target=\"font\">"
 		"<test name=\"family\"><string>" CJK_FAMILY "</string></test>"
@@ -413,12 +442,12 @@ int main(int argc, char **argv)
 	cairo_font_options_set_hint_metrics(fontopts, CAIRO_HINT_METRICS_ON);
 
 	loop = g_main_loop_new(NULL, FALSE);
-	for (int i = 0; i < NTABS; i++)
-		if (tabs[i]->init)
-			tabs[i]->init();
+	ensure_init(cur);
 	g_unix_fd_add(ConnectionNumber(dpy), G_IO_IN, on_x, NULL);
 	g_unix_fd_add(lfd, G_IO_IN, on_client, NULL);
 	on_x(0, 0, NULL); /* events queued during setup round trips */
+	/* below redraw's default idle priority: the first frame goes out first */
+	g_idle_add_full(G_PRIORITY_LOW, init_rest, NULL, NULL);
 	g_main_loop_run(loop);
 
 	close(lfd);

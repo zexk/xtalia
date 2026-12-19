@@ -1,6 +1,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#include <time.h>
 
 #include <X11/keysym.h>
 #include <glib-unix.h>
@@ -114,8 +115,24 @@ static cairo_surface_t *to_surface(GdkPixbuf *pb)
 	return s;
 }
 
-/* Embedded picture first (beets embedart), then a cover file in the album folder. */
-static void fetch_art(const char *uri)
+/* Scaled covers, keyed by track, its mtime and the size: re-embedding art
+ * changes the mtime, so a stale cover is never shown. Tracks without art are
+ * not cached and ask mpd again, which fails fast. */
+static char *art_cache_path(const char *uri, time_t mtime)
+{
+	char *key = g_strdup_printf("%s\n%lld\n%d", uri, (long long)mtime, ART);
+	char *sum = g_compute_checksum_for_string(G_CHECKSUM_SHA1, key, -1);
+	char *name = g_strconcat(sum, ".png", NULL);
+	char *path = g_build_filename(g_get_user_cache_dir(), "xtalia", "art", name, NULL);
+	g_free(key);
+	g_free(sum);
+	g_free(name);
+	return path;
+}
+
+/* Cache first, then the embedded picture (beets embedart), then a cover file
+ * in the album folder. */
+static void fetch_art(const char *uri, time_t mtime)
 {
 	static unsigned char chunk[64 * 1024];
 	if (art)
@@ -124,6 +141,15 @@ static void fetch_art(const char *uri)
 	g_strlcpy(art_uri, uri, sizeof art_uri);
 	if (!uri[0])
 		return;
+
+	char *cache = art_cache_path(uri, mtime);
+	art = cairo_image_surface_create_from_png(cache);
+	if (cairo_surface_status(art) == CAIRO_STATUS_SUCCESS) {
+		g_free(cache);
+		return;
+	}
+	cairo_surface_destroy(art);
+	art = NULL;
 
 	GByteArray *buf = g_byte_array_new();
 	for (int embedded = 1; embedded >= 0 && !buf->len; embedded--) {
@@ -145,9 +171,14 @@ static void fetch_art(const char *uri)
 		GdkPixbuf *sc = gdk_pixbuf_scale_simple(pb, ART, ART, GDK_INTERP_BILINEAR);
 		art = to_surface(sc);
 		g_object_unref(sc);
+		char *dir = g_path_get_dirname(cache);
+		if (!g_mkdir_with_parents(dir, 0700))
+			cairo_surface_write_to_png(art, cache);
+		g_free(dir);
 	}
 	g_object_unref(ld);
 	g_byte_array_free(buf, TRUE);
+	g_free(cache);
 }
 
 static void refresh(void)
@@ -180,10 +211,10 @@ static void refresh(void)
 		if (!title[0])
 			g_strlcpy(title, t.label, sizeof title);
 		if (strcmp(t.uri, art_uri))
-			fetch_art(t.uri);
+			fetch_art(t.uri, mpd_song_get_last_modified(song));
 		mpd_song_free(song);
 	} else if (art_uri[0]) {
-		fetch_art("");
+		fetch_art("", 0);
 	}
 	if (!check())
 		return;
