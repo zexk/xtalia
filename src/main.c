@@ -17,7 +17,7 @@
 #include "xtalia.h"
 
 #define WIN_W (760 * PX)
-#define WIN_H (480 * PX)
+#define WIN_H (360 * PX)
 #define BORDER 3 /* dunst frame_width, oxwm border width */
 #define TAB_PAD 8
 #define TAB_H (TAB_FONT_PX + TAB_PAD)
