@@ -56,6 +56,7 @@
           libxinerama
           cairo
           pango
+          libpulseaudio
         ];
 
         mkXtalia =

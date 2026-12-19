@@ -1,0 +1,32 @@
+#ifndef XTALIA_H
+#define XTALIA_H
+
+#include <X11/Xlib.h>
+#include <cairo/cairo.h>
+#include <pango/pangocairo.h>
+
+#define PAD 8
+#define LINE (FONT_PX + 4)
+#define CHAR_W (FONT_PX / 2) /* Tessera Mono cell is 1:2 */
+
+/* Coordinates passed to draw and click are window coordinates. */
+struct tab {
+	const char *name;
+	void (*init)(void);
+	void (*draw)(cairo_t *cr, PangoLayout *l, int x, int y, int w, int h);
+	void (*key)(KeySym ks, unsigned state);
+	void (*click)(int x, int y, unsigned button);
+};
+
+extern const struct tab audio_tab;
+
+/* Schedules one repaint on the next idle turn of the main loop. */
+void redraw(void);
+
+void ui_rgb(cairo_t *cr, unsigned col);
+void ui_rect(cairo_t *cr, int x, int y, int w, int h, unsigned col);
+/* Draws one line, ellipsized to w pixels when w > 0. Returns its width. */
+int ui_text(cairo_t *cr, PangoLayout *l, int x, int y, int w, unsigned col,
+	    const char *s);
+
+#endif

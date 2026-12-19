@@ -1,5 +1,4 @@
 #include <errno.h>
-#include <poll.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -9,22 +8,31 @@
 #include <time.h>
 #include <unistd.h>
 
-#include <X11/Xlib.h>
 #include <X11/Xutil.h>
 #include <X11/extensions/Xinerama.h>
 #include <X11/keysym.h>
 #include <cairo/cairo-xlib.h>
-#include <pango/pangocairo.h>
+#include <glib-unix.h>
+
+#include "xtalia.h"
 
 #define WIN_W 760
 #define WIN_H 480
-#define BORDER 3    /* dunst frame_width, oxwm border width */
-#define PAD 8
+#define BORDER 3 /* dunst frame_width, oxwm border width */
 #define TAB_H (FONT_PX + PAD)
 
-static const char *tabs[] = {
-	"audio", "network", "bluetooth", "calendar",
-	"notifications", "power", "monitor", "system",
+#define STUB(n) static const struct tab n##_tab = {.name = #n}
+STUB(network);
+STUB(bluetooth);
+STUB(calendar);
+STUB(notifications);
+STUB(power);
+STUB(monitor);
+STUB(system);
+
+static const struct tab *tabs[] = {
+	&audio_tab, &network_tab, &bluetooth_tab, &calendar_tab,
+	&notifications_tab, &power_tab, &monitor_tab, &system_tab,
 };
 #define NTABS (int)(sizeof tabs / sizeof *tabs)
 
@@ -33,10 +41,11 @@ static Window win;
 static cairo_surface_t *surf;
 static PangoFontDescription *font;
 static cairo_font_options_t *fontopts;
+static GMainLoop *loop;
 static struct sockaddr_un addr;
 static int cur;
 static int tab_x[NTABS + 1];
-static int running = 1;
+static guint redraw_id;
 
 static void die(const char *fmt, ...)
 {
@@ -49,16 +58,36 @@ static void die(const char *fmt, ...)
 	exit(1);
 }
 
-static void rgb(cairo_t *cr, unsigned c)
+void ui_rgb(cairo_t *cr, unsigned c)
 {
 	cairo_set_source_rgb(cr, (c >> 16 & 0xff) / 255.0,
 			     (c >> 8 & 0xff) / 255.0, (c & 0xff) / 255.0);
 }
 
+void ui_rect(cairo_t *cr, int x, int y, int w, int h, unsigned col)
+{
+	ui_rgb(cr, col);
+	cairo_rectangle(cr, x, y, w, h);
+	cairo_fill(cr);
+}
+
+int ui_text(cairo_t *cr, PangoLayout *l, int x, int y, int w, unsigned col, const char *s)
+{
+	int pw, ph;
+	pango_layout_set_width(l, w > 0 ? w * PANGO_SCALE : -1);
+	pango_layout_set_ellipsize(l, PANGO_ELLIPSIZE_END);
+	pango_layout_set_text(l, s, -1);
+	pango_layout_get_pixel_size(l, &pw, &ph);
+	ui_rgb(cr, col);
+	cairo_move_to(cr, x, y);
+	pango_cairo_show_layout(cr, l);
+	return pw;
+}
+
 static int tab_index(const char *name)
 {
 	for (int i = 0; i < NTABS; i++)
-		if (!strcmp(tabs[i], name))
+		if (!strcmp(tabs[i]->name, name))
 			return i;
 	return -1;
 }
@@ -98,14 +127,10 @@ static void draw(void)
 	cairo_t *cr = cairo_create(surf);
 	cairo_push_group(cr);
 
-	rgb(cr, COL_IRIS);
+	ui_rgb(cr, COL_IRIS);
 	cairo_paint(cr);
-	rgb(cr, COL_BG1);
-	cairo_rectangle(cr, BORDER, BORDER, WIN_W - 2 * BORDER, WIN_H - 2 * BORDER);
-	cairo_fill(cr);
-	rgb(cr, COL_BG2);
-	cairo_rectangle(cr, BORDER, BORDER, WIN_W - 2 * BORDER, TAB_H);
-	cairo_fill(cr);
+	ui_rect(cr, BORDER, BORDER, WIN_W - 2 * BORDER, WIN_H - 2 * BORDER, COL_BG1);
+	ui_rect(cr, BORDER, BORDER, WIN_W - 2 * BORDER, TAB_H, COL_BG2);
 
 	PangoLayout *l = pango_cairo_create_layout(cr);
 	pango_cairo_context_set_font_options(pango_layout_get_context(l), fontopts);
@@ -114,26 +139,22 @@ static void draw(void)
 
 	int x = BORDER;
 	for (int i = 0; i < NTABS; i++) {
-		int w, h;
-		pango_layout_set_text(l, tabs[i], -1);
-		pango_layout_get_pixel_size(l, &w, &h);
+		int w = (int)strlen(tabs[i]->name) * CHAR_W + 2 * PAD;
 		tab_x[i] = x;
-		if (i == cur) {
-			rgb(cr, COL_IRIS);
-			cairo_rectangle(cr, x, BORDER, w + 2 * PAD, TAB_H);
-			cairo_fill(cr);
-		}
-		rgb(cr, i == cur ? COL_BG0 : COL_FG1);
-		cairo_move_to(cr, x + PAD, BORDER + (TAB_H - h) / 2);
-		pango_cairo_show_layout(cr, l);
-		x += w + 2 * PAD;
+		if (i == cur)
+			ui_rect(cr, x, BORDER, w, TAB_H, COL_IRIS);
+		ui_text(cr, l, x + PAD, BORDER + (TAB_H - FONT_PX) / 2, 0,
+			i == cur ? COL_BG0 : COL_FG1, tabs[i]->name);
+		x += w;
 	}
 	tab_x[NTABS] = x;
 
-	pango_layout_set_text(l, "not implemented", -1);
-	rgb(cr, COL_FG2);
-	cairo_move_to(cr, BORDER + PAD, BORDER + TAB_H + PAD);
-	pango_cairo_show_layout(cr, l);
+	int bx = BORDER + PAD, by = BORDER + TAB_H + PAD;
+	int bw = WIN_W - 2 * (BORDER + PAD), bh = WIN_H - by - BORDER - PAD;
+	if (tabs[cur]->draw)
+		tabs[cur]->draw(cr, l, bx, by, bw, bh);
+	else
+		ui_text(cr, l, bx, by, 0, COL_FG2, "not implemented");
 
 	g_object_unref(l);
 	cairo_pop_group_to_source(cr);
@@ -143,50 +164,89 @@ static void draw(void)
 	XFlush(dpy);
 }
 
-/* Message is a tab name: switch to it, or close if it is already shown. */
-static void on_client(int lfd)
+static gboolean redraw_idle(gpointer u)
 {
-	char buf[64];
-	int fd = accept(lfd, NULL, NULL);
-	if (fd < 0)
-		return;
-	ssize_t n = read(fd, buf, sizeof buf - 1);
-	close(fd);
-	buf[n > 0 ? n : 0] = '\0';
+	(void)u;
+	redraw_id = 0;
+	draw();
+	return G_SOURCE_REMOVE;
+}
 
-	int i = buf[0] ? tab_index(buf) : cur;
-	if (i == cur)
-		running = 0;
-	else if (i >= 0) {
-		cur = i;
-		draw();
-	}
+void redraw(void)
+{
+	if (!redraw_id)
+		redraw_id = g_idle_add(redraw_idle, NULL);
 }
 
 static void on_key(XKeyEvent *e)
 {
 	KeySym ks = XLookupKeysym(e, 0);
 	if (ks == XK_Escape)
-		running = 0;
+		g_main_loop_quit(loop);
 	else if (ks == XK_Tab || ks == XK_ISO_Left_Tab)
 		cur = (cur + ((e->state & ShiftMask) ? NTABS - 1 : 1)) % NTABS;
 	else if (ks >= XK_1 && ks < XK_1 + NTABS)
 		cur = ks - XK_1;
-	else
+	else {
+		if (tabs[cur]->key)
+			tabs[cur]->key(ks, e->state);
 		return;
-	if (running)
-		draw();
+	}
+	redraw();
 }
 
 static void on_click(XButtonEvent *e)
 {
-	if (e->button != Button1 || e->y < BORDER || e->y >= BORDER + TAB_H)
+	if (e->y >= BORDER + TAB_H) {
+		if (tabs[cur]->click)
+			tabs[cur]->click(e->x, e->y, e->button);
+		return;
+	}
+	if (e->button != Button1)
 		return;
 	for (int i = 0; i < NTABS; i++)
 		if (e->x >= tab_x[i] && e->x < tab_x[i + 1]) {
 			cur = i;
-			draw();
+			redraw();
 		}
+}
+
+static gboolean on_x(gint fd, GIOCondition c, gpointer u)
+{
+	(void)fd, (void)c, (void)u;
+	while (XPending(dpy)) {
+		XEvent ev;
+		XNextEvent(dpy, &ev);
+		if (ev.type == Expose && ev.xexpose.count == 0)
+			redraw();
+		else if (ev.type == KeyPress)
+			on_key(&ev.xkey);
+		else if (ev.type == ButtonPress)
+			on_click(&ev.xbutton);
+	}
+	return G_SOURCE_CONTINUE;
+}
+
+/* Message is a tab name: switch to it, or close if it is already shown. */
+static gboolean on_client(gint lfd, GIOCondition c, gpointer u)
+{
+	(void)c, (void)u;
+	char buf[64];
+	int fd = accept(lfd, NULL, NULL);
+	if (fd < 0)
+		return G_SOURCE_CONTINUE;
+	ssize_t n = read(fd, buf, sizeof buf - 1);
+	close(fd);
+	buf[n > 0 ? n : 0] = '\0';
+
+	int i = buf[0] ? tab_index(buf) : cur;
+	if (i == cur)
+		g_main_loop_quit(loop);
+	else if (i >= 0) {
+		cur = i;
+		redraw();
+	}
+	return G_SOURCE_CONTINUE;
 }
 
 /* ponytail: places on the monitor under the pointer; oxwm exposes no focused-monitor hint. */
@@ -233,7 +293,7 @@ int main(int argc, char **argv)
 	if (argc > 2 || (arg[0] && tab_index(arg) < 0)) {
 		fputs("usage: xtalia [tab]\ntabs:", stderr);
 		for (int i = 0; i < NTABS; i++)
-			fprintf(stderr, " %s", tabs[i]);
+			fprintf(stderr, " %s", tabs[i]->name);
 		fputc('\n', stderr);
 		return 1;
 	}
@@ -267,28 +327,14 @@ int main(int argc, char **argv)
 	cairo_font_options_set_antialias(fontopts, CAIRO_ANTIALIAS_NONE);
 	cairo_font_options_set_hint_metrics(fontopts, CAIRO_HINT_METRICS_ON);
 
-	while (running) {
-		while (running && XPending(dpy)) {
-			XEvent ev;
-			XNextEvent(dpy, &ev);
-			if (ev.type == Expose && ev.xexpose.count == 0)
-				draw();
-			else if (ev.type == KeyPress)
-				on_key(&ev.xkey);
-			else if (ev.type == ButtonPress)
-				on_click(&ev.xbutton);
-		}
-		if (!running)
-			break;
-		struct pollfd fds[2] = {
-			{ConnectionNumber(dpy), POLLIN, 0},
-			{lfd, POLLIN, 0},
-		};
-		if (poll(fds, 2, -1) < 0 && errno != EINTR)
-			die("poll: %s", strerror(errno));
-		if (fds[1].revents & POLLIN)
-			on_client(lfd);
-	}
+	loop = g_main_loop_new(NULL, FALSE);
+	for (int i = 0; i < NTABS; i++)
+		if (tabs[i]->init)
+			tabs[i]->init();
+	g_unix_fd_add(ConnectionNumber(dpy), G_IO_IN, on_x, NULL);
+	g_unix_fd_add(lfd, G_IO_IN, on_client, NULL);
+	on_x(0, 0, NULL); /* events queued during setup round trips */
+	g_main_loop_run(loop);
 
 	close(lfd);
 	unlink(addr.sun_path);
