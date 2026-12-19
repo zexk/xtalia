@@ -22,7 +22,6 @@
 #define TAB_H (FONT_PX + PAD)
 
 #define STUB(n) static const struct tab n##_tab = {.name = #n}
-STUB(calendar);
 STUB(notifications);
 STUB(power);
 STUB(monitor);

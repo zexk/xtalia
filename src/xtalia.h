@@ -19,7 +19,7 @@ struct tab {
 	void (*click)(int x, int y, unsigned button);
 };
 
-extern const struct tab audio_tab, network_tab, bluetooth_tab;
+extern const struct tab audio_tab, network_tab, bluetooth_tab, calendar_tab;
 
 /* Brings a tab to the front, e.g. when a pairing request needs an answer. */
 void ui_show(const struct tab *t);

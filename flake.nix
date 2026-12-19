@@ -57,6 +57,7 @@
           cairo
           pango
           libpulseaudio
+          libical
         ];
 
         mkXtalia =
