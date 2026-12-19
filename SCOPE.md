@@ -28,12 +28,14 @@ text, like dmenu.
 | tab | v1 | backend |
 |---|---|---|
 | audio | sinks and sources: default, volume, mute. Per-app streams: volume, mute | libpulse (pipewire-pulse) |
+| music | now playing with album art, queue, library search, playback controls | mpd via libmpdclient |
 | network | wifi on/off, scan list with signal and security, connect with PSK prompt, forget, current SSID and IP, VPN up/down | NetworkManager over D-Bus |
 | bluetooth | power, scan, paired list, connect and disconnect, battery, pairing agent with PIN confirm | BlueZ over D-Bus |
 | calendar | month grid, events for the selected day, upcoming list | `.ics` files under `~/.local/share/calendars` (or `$XTALIA_CALENDARS`), libical |
 | notifications | dunst history, clear, do-not-disturb toggle | `dunstctl` |
 | power | lock, logout, suspend, reboot, poweroff, with confirm | logind over D-Bus, `loginctl lock-session` |
 | monitor | cpu, ram, amdgpu, temperatures, disk, network, short history graphs | `/proc`, `/sys`, hwmon |
+| services | watched units with state, other failed units, timers with next and last run, https reachability of own sites; restart, start and stop with confirm | systemd over D-Bus (system and user), `curl` |
 | system | distro, kernel, uptime, host, NixOS generation, flake rev | `/etc/os-release`, `/run/current-system` |
 
 ## Not now

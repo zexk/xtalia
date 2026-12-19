@@ -24,6 +24,7 @@
         pkgs = nixpkgs.legacyPackages.${system};
         p = umbra.palette;
         hex = c: "0x" + umbra.lib.stripHash c;
+        list = pkgs.lib.concatMapStringsSep ", " builtins.toJSON;
 
         # Font and colors are baked in at build time, see SCOPE.md.
         mkTheme =
@@ -39,11 +40,30 @@
             # last resort for what Ark lacks: 16px design, so 2x stays whole pixels
             lastFamily ? "Unifont-JP",
             lastFile ? "${pkgs.unifont}/share/fonts/opentype/unifont/unifont_jp.otf",
+            # services tab: unit globs, looked up on both the system and user manager
+            services ? [
+              "caddy.service"
+              "sshd.service"
+              "mpd.service"
+              "pipewire.service"
+              "pipewire-pulse.service"
+              "dunst.service"
+            ],
+            # services tab: hosts checked over https
+            sites ? [
+              "example.org"
+              "docs.example.org"
+              "wiki.example.org"
+              "status.example.org"
+            ],
           }:
           pkgs.writeText "theme.h" ''
             #define FONT_FAMILY "${font}, ${cjkFamily}, ${lastFamily}"
             #define FALLBACK_FILES "${cjkFile}", "${lastFile}"
             #define CJK_FAMILY "${cjkFamily}"
+            #define SERVICES ${list services}
+            #define SITES ${list sites}
+            #define CURL "${pkgs.curl}/bin/curl"
             #define FONT_PX ${toString fontPx}
             #define TAB_FONT_PX ${toString tabFontPx}
             #define COL_BG0 ${hex p.backgrounds.bg0}

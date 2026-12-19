@@ -25,7 +25,7 @@
 
 static const struct tab *tabs[] = {
 	&audio_tab, &music_tab, &network_tab, &bluetooth_tab, &calendar_tab,
-	&notifications_tab, &power_tab, &monitor_tab, &system_tab,
+	&notifications_tab, &power_tab, &monitor_tab, &services_tab, &system_tab,
 };
 #define NTABS (int)(sizeof tabs / sizeof *tabs)
 
@@ -251,8 +251,10 @@ static void on_key(XKeyEvent *e)
 		cur = (cur + 1) % NTABS;
 	else if (ks == XK_ISO_Left_Tab || ks == XK_H)
 		cur = (cur + NTABS - 1) % NTABS;
-	else if (ks >= XK_1 && ks < XK_1 + NTABS)
+	else if (ks >= XK_1 && ks <= XK_9 && (int)(ks - XK_1) < NTABS)
 		cur = ks - XK_1;
+	else if (ks == XK_0 && NTABS >= 10) /* 0 is the tenth tab */
+		cur = 9;
 	else if (ks == XK_g && !g)
 		pending_g = 1;
 	else if (tabs[cur]->key) {
