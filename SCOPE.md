@@ -16,8 +16,9 @@ text, like dmenu.
 - `xtalia [tab]` opens on a tab. Calling it while open switches to that tab, or closes the
   window when the tab is already shown. One process per open window, coordinated over a unix
   socket in `$XDG_RUNTIME_DIR`.
-- Keys: `Tab` and `Shift+Tab` switch tabs, `1`-`8` jump, `hjkl` move inside a tab, `Enter`
-  activates, `Esc` closes. Mouse works too.
+- Vim keys: `H` and `L` (or `Tab` and `Shift+Tab`) switch tabs, `1`-`8` jump, `hjkl` move
+  inside a tab, `gg` and `G` go to the first and last row, `Enter`
+  activates, `q` or `Esc` closes. Mouse works too.
 - Colors and font come from the nix build. No runtime config file.
 - Stack: C99, xlib, cairo, pango, sd-bus, libpulse, libical.
 

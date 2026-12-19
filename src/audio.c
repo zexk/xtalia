@@ -288,6 +288,8 @@ static void audio_key(KeySym ks, unsigned state)
 	case XK_k: case XK_Up: if (sel > 0) sel--; break;
 	case XK_h: case XK_Left: change_volume(0); return;
 	case XK_l: case XK_Right: change_volume(1); return;
+	case XK_Home: sel = 0; break;
+	case XK_End: sel = nrows ? nrows - 1 : 0; break;
 	case XK_m: toggle_mute(); return;
 	case XK_Return: make_default(); return;
 	default: return;

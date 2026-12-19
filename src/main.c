@@ -180,16 +180,26 @@ void redraw(void)
 
 static void on_key(XKeyEvent *e)
 {
-	KeySym ks = XLookupKeysym(e, 0);
-	if (ks == XK_Escape)
+	static int pending_g;
+	KeySym ks = XLookupKeysym(e, (e->state & ShiftMask) ? 1 : 0);
+	if (IsModifierKey(ks))
+		return;
+	int g = pending_g;
+	pending_g = 0;
+
+	if (ks == XK_Escape || ks == XK_q)
 		g_main_loop_quit(loop);
-	else if (ks == XK_Tab || ks == XK_ISO_Left_Tab)
-		cur = (cur + ((e->state & ShiftMask) ? NTABS - 1 : 1)) % NTABS;
+	else if (ks == XK_Tab || ks == XK_L)
+		cur = (cur + 1) % NTABS;
+	else if (ks == XK_ISO_Left_Tab || ks == XK_H)
+		cur = (cur + NTABS - 1) % NTABS;
 	else if (ks >= XK_1 && ks < XK_1 + NTABS)
 		cur = ks - XK_1;
-	else {
-		if (tabs[cur]->key)
-			tabs[cur]->key(ks, e->state);
+	else if (ks == XK_g && !g)
+		pending_g = 1;
+	else if (tabs[cur]->key) {
+		/* tabs see gg and G as Home and End */
+		tabs[cur]->key(ks == XK_g ? XK_Home : ks == XK_G ? XK_End : ks, e->state);
 		return;
 	}
 	redraw();
