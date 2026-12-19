@@ -39,6 +39,7 @@ text, like dmenu.
 | monitor | cpu, ram, amdgpu, temperatures, disk, network, short history graphs | `/proc`, `/sys`, hwmon |
 | services | watched units with state, other failed units, timers with next and last run, https reachability of own sites; restart, start and stop with confirm | systemd over D-Bus (system and user), `curl` |
 | ports | every listening socket with its owner, and whether it is local, firewalled or open to the network | `/proc/net`, `/proc/*/fd`, the NixOS firewall script |
+| processes | own processes, or everyone's with `a`, by cpu or memory, filtered with `/`; SIGTERM `x` or SIGKILL `X` with confirm | `/proc` |
 | system | distro, kernel, uptime, host, NixOS generation, flake rev | `/etc/os-release`, `/run/current-system` |
 
 ## Not now

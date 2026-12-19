@@ -25,7 +25,7 @@
 
 static const struct tab *tabs[] = {
 	&audio_tab, &music_tab, &network_tab, &bluetooth_tab, &calendar_tab,
-	&notifications_tab, &power_tab, &monitor_tab, &services_tab, &ports_tab, &system_tab,
+	&notifications_tab, &power_tab, &monitor_tab, &services_tab, &ports_tab, &processes_tab, &system_tab,
 };
 #define NTABS (int)(sizeof tabs / sizeof *tabs)
 

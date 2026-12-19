@@ -1,7 +1,7 @@
 # xtalia
 
 Control center for X11: one window with tabs for audio, music, network, bluetooth,
-calendar, notifications, power, monitor, services, ports and system, plus a screen grabber.
+calendar, notifications, power, monitor, services, ports, processes and system, plus a screen grabber.
 Talks to PipeWire or PulseAudio, mpd, NetworkManager, BlueZ, systemd and dunst.
 
 ![monitor tab](docs/screenshot.png)
