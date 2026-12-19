@@ -374,23 +374,61 @@ static void place(int *x, int *y)
 }
 
 /* The WM may still hold the grab from the keybind that spawned us. */
-static void grab_keyboard(void)
+int ui_grab_input(Display *d, Window w, Cursor pointer)
 {
 	struct timespec ts = {0, 1000000};
-	for (int i = 0; i < 1000; i++) {
-		if (XGrabKeyboard(dpy, DefaultRootWindow(dpy), True, GrabModeAsync,
-				  GrabModeAsync, CurrentTime) == GrabSuccess)
-			return;
-		nanosleep(&ts, NULL);
+	int kb = 0, ptr = pointer == None;
+	for (int i = 0; i < 1000 && !(kb && ptr); i++) {
+		if (!kb)
+			kb = XGrabKeyboard(d, w, True, GrabModeAsync, GrabModeAsync,
+					   CurrentTime) == GrabSuccess;
+		if (!ptr)
+			ptr = XGrabPointer(d, w, False,
+					   ButtonPressMask | ButtonReleaseMask | PointerMotionMask,
+					   GrabModeAsync, GrabModeAsync, None, pointer,
+					   CurrentTime) == GrabSuccess;
+		if (!(kb && ptr))
+			nanosleep(&ts, NULL);
 	}
-	die("cannot grab keyboard");
+	return kb && ptr;
+}
+
+/* Fallback fonts are not installed system-wide; Pango falls back to them
+ * through FONT_FAMILY. Added as a directory so fontconfig caches the scan in
+ * ~/.cache/fontconfig instead of reading both files on every start.
+ * The CJK font's 12px design is asked for at 16 or 32 px, so scale it back to a
+ * whole multiple of 12 or it smears. */
+static void load_fonts(void)
+{
+	FcConfigAppFontAddDir(NULL, (const FcChar8 *)FALLBACK_DIR);
+	FcConfigParseAndLoadFromMemory(FcConfigGetCurrent(), (const FcChar8 *)
+		"<fontconfig><match target=\"font\">"
+		"<test name=\"family\"><string>" CJK_FAMILY "</string></test>"
+		"<edit name=\"matrix\" mode=\"assign\"><times><name>matrix</name>"
+		"<matrix><double>0.75</double><double>0</double>"
+		"<double>0</double><double>0.75</double></matrix></times></edit>"
+		"</match></fontconfig>", FcFalse);
+	font = pango_font_description_from_string(FONT_FAMILY);
+	pango_font_description_set_absolute_size(font, FONT_PX * PANGO_SCALE);
+	tab_font = pango_font_description_from_string(FONT_FAMILY);
+	pango_font_description_set_absolute_size(tab_font, TAB_FONT_PX * PANGO_SCALE);
+	/* bitmap font: no smoothing, whole-pixel advances */
+	fontopts = cairo_font_options_create();
+	cairo_font_options_set_antialias(fontopts, CAIRO_ANTIALIAS_NONE);
+	cairo_font_options_set_hint_metrics(fontopts, CAIRO_HINT_METRICS_ON);
 }
 
 int main(int argc, char **argv)
 {
 	const char *arg = argc > 1 ? argv[1] : "";
+	if (argc == 2 && !strcmp(arg, "grab")) {
+		if (!(dpy = XOpenDisplay(NULL)))
+			die("cannot open display");
+		load_fonts();
+		return grab_main(dpy, tab_font, fontopts);
+	}
 	if (argc > 2 || (arg[0] && tab_index(arg) < 0)) {
-		fputs("usage: xtalia [tab]\ntabs:", stderr);
+		fputs("usage: xtalia [tab | grab]\ntabs:", stderr);
 		for (int i = 0; i < NTABS; i++)
 			fprintf(stderr, " %s", tabs[i]->name);
 		fputc('\n', stderr);
@@ -415,31 +453,12 @@ int main(int argc, char **argv)
 	XClassHint ch = {"xtalia", "xtalia"};
 	XSetClassHint(dpy, win, &ch);
 	XMapRaised(dpy, win);
-	grab_keyboard();
+	if (!ui_grab_input(dpy, DefaultRootWindow(dpy), None))
+		die("cannot grab keyboard");
 
 	surf = cairo_xlib_surface_create(dpy, win, DefaultVisual(dpy, DefaultScreen(dpy)),
 					 WIN_W, WIN_H);
-	/* not installed system-wide; Pango falls back to them through FONT_FAMILY.
-	 * Added as a directory so fontconfig caches the scan in ~/.cache/fontconfig
-	 * instead of reading both files on every start.
-	 * The CJK font's 12px design is asked for at 16 or 32 px, so scale it back to a whole
-	 * multiple of 12 or it smears. */
-	FcConfigAppFontAddDir(NULL, (const FcChar8 *)FALLBACK_DIR);
-	FcConfigParseAndLoadFromMemory(FcConfigGetCurrent(), (const FcChar8 *)
-		"<fontconfig><match target=\"font\">"
-		"<test name=\"family\"><string>" CJK_FAMILY "</string></test>"
-		"<edit name=\"matrix\" mode=\"assign\"><times><name>matrix</name>"
-		"<matrix><double>0.75</double><double>0</double>"
-		"<double>0</double><double>0.75</double></matrix></times></edit>"
-		"</match></fontconfig>", FcFalse);
-	font = pango_font_description_from_string(FONT_FAMILY);
-	pango_font_description_set_absolute_size(font, FONT_PX * PANGO_SCALE);
-	tab_font = pango_font_description_from_string(FONT_FAMILY);
-	pango_font_description_set_absolute_size(tab_font, TAB_FONT_PX * PANGO_SCALE);
-	/* bitmap font: no smoothing, whole-pixel advances */
-	fontopts = cairo_font_options_create();
-	cairo_font_options_set_antialias(fontopts, CAIRO_ANTIALIAS_NONE);
-	cairo_font_options_set_hint_metrics(fontopts, CAIRO_HINT_METRICS_ON);
+	load_fonts();
 
 	loop = g_main_loop_new(NULL, FALSE);
 	ensure_init(cur);

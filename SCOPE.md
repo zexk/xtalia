@@ -1,8 +1,9 @@
 # Scope
 
-xtalia is a control center for oxwm on X11: one window with tabs, opened by keybind. It covers
-what the rest of the setup has no UI for. The oxwm bar, dunst, slock with xss-lock, dmenu and
-`shot` stay as they are, and xtalia talks to them instead of replacing them.
+xtalia is a control center for oxwm on X11: one window with tabs, opened by keybind. It covers what the rest of the setup has no UI for. The bar,
+dunst, slock with xss-lock and dmenu stay as they are, and xtalia talks to them instead of
+replacing them. `xtalia grab` replaces `shot` and `clip`: one overlay for screenshots,
+recording, OCR, QR codes and the color picker.
 
 ## Look
 

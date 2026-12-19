@@ -47,6 +47,13 @@
             services ? [ ],
             # services tab: host[/path] checked over https, e.g. [ "example.org" ]
             sites ? [ ],
+            # grab: languages tesseract reads; grab.c asks for eng+jpn
+            ocr ? pkgs.tesseract.override {
+              enableLanguages = [
+                "eng"
+                "jpn"
+              ];
+            },
           }:
           pkgs.writeText "theme.h" ''
             #define FONT_FAMILY "${font}, ${cjkFamily}, ${lastFamily}"
@@ -66,6 +73,10 @@
             #define SERVICES ${list services}
             #define SITES ${list sites}
             #define CURL "${pkgs.curl}/bin/curl"
+            #define XCLIP "${pkgs.xclip}/bin/xclip"
+            #define SATTY "${pkgs.satty}/bin/satty"
+            #define TESSERACT "${ocr}/bin/tesseract"
+            #define ZBARIMG "${pkgs.zbar}/bin/zbarimg"
             #define FONT_PX ${toString fontPx}
             #define TAB_FONT_PX ${toString tabFontPx}
             #define COL_BG0 ${hex p.backgrounds.bg0}

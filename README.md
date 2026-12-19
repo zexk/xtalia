@@ -1,7 +1,8 @@
 # xtalia
 
 Control center for oxwm on X11: one window with tabs for audio, music, network, bluetooth,
-calendar, notifications, power, monitor, services, ports and system.
+calendar, notifications, power, monitor, services, ports and system, plus a screen grabber.
+Talks to PipeWire or PulseAudio, mpd, NetworkManager, BlueZ, systemd and dunst.
 
 ![monitor tab](docs/screenshot.png)
 
@@ -36,3 +37,17 @@ is showing. Bind it to a key in the window manager.
 | `j` `k`, `gg` `G` | move, first, last row |
 | `Enter` | activate |
 | `q`, `Esc` | close |
+
+`xtalia grab` freezes the screen. Hover picks a window, drag picks a region, `Space` the
+monitor, `h` `j` `k` `l` move the pointer a pixel. Then:
+
+| key | action |
+|---|---|
+| `Enter` | copy image |
+| `s` | save to `~/Pictures/screenshots` |
+| `a` | annotate in satty |
+| `r` | record to `~/Videos/clips` (gpu-screen-recorder on PATH); `xtalia grab` again stops |
+| `t` | copy text (tesseract, English and Japanese) |
+| `q` | copy QR or barcode contents |
+| `c` | copy the color under the pointer |
+| `Esc`, right click | back, then quit |

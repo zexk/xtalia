@@ -52,4 +52,10 @@ int ui_follow(int *scroll, int i, int n, int vis);
 int ui_text(cairo_t *cr, PangoLayout *l, int x, int y, int w, unsigned col,
 	    const char *s);
 
+/* Grabs the keyboard, and the pointer too unless pointer is None. 0 on failure. */
+int ui_grab_input(Display *d, Window w, Cursor pointer);
+
+/* xtalia grab: freeze the screen, pick a region, window or pixel, act on it. */
+int grab_main(Display *d, PangoFontDescription *font, cairo_font_options_t *fo);
+
 #endif
