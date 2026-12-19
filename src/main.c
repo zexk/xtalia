@@ -18,8 +18,6 @@
 
 #define WIN_W 760
 #define WIN_H 480
-#define MARGIN_X 12 /* oxwm outer gap */
-#define MARGIN_Y 30 /* clears the oxwm bar, same as dunst's offset */
 #define BORDER 3    /* dunst frame_width, oxwm border width */
 #define PAD 8
 #define TAB_H (FONT_PX + PAD)
@@ -199,6 +197,7 @@ static void place(int *x, int *y)
 	unsigned m;
 	int mx = 0, my = 0;
 	int mw = DisplayWidth(dpy, DefaultScreen(dpy));
+	int mh = DisplayHeight(dpy, DefaultScreen(dpy));
 
 	XQueryPointer(dpy, DefaultRootWindow(dpy), &r, &c, &px, &py, &wx, &wy, &m);
 	XineramaScreenInfo *s = XineramaQueryScreens(dpy, &n);
@@ -208,10 +207,11 @@ static void place(int *x, int *y)
 			mx = s[i].x_org;
 			my = s[i].y_org;
 			mw = s[i].width;
+			mh = s[i].height;
 		}
 	XFree(s);
-	*x = mx + mw - WIN_W - MARGIN_X;
-	*y = my + MARGIN_Y;
+	*x = mx + (mw - WIN_W) / 2;
+	*y = my + (mh - WIN_H) / 2;
 }
 
 /* The WM may still hold the grab from the keybind that spawned us. */

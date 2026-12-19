@@ -12,7 +12,7 @@ text, like dmenu.
 
 ## Shell
 
-- One override-redirect window, top right of the monitor under the pointer.
+- One override-redirect window, centered on the monitor under the pointer.
 - `xtalia [tab]` opens on a tab. Calling it while open switches to that tab, or closes the
   window when the tab is already shown. One process per open window, coordinated over a unix
   socket in `$XDG_RUNTIME_DIR`.
