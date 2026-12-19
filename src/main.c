@@ -12,6 +12,7 @@
 #include <X11/extensions/Xinerama.h>
 #include <X11/keysym.h>
 #include <cairo/cairo-xlib.h>
+#include <fontconfig/fontconfig.h>
 #include <glib-unix.h>
 
 #include "xtalia.h"
@@ -81,13 +82,26 @@ int ui_follow(int *scroll, int i, int n, int vis)
 
 int ui_text(cairo_t *cr, PangoLayout *l, int x, int y, int w, unsigned col, const char *s)
 {
+	/* Anchor on the primary font's baseline: a fallback font with other
+	 * metrics would otherwise move the line down. */
+	static int ref_size = -1, ref;
+	const PangoFontDescription *fd = pango_layout_get_font_description(l);
+	if (!fd)
+		fd = pango_context_get_font_description(pango_layout_get_context(l));
+	int size = pango_font_description_get_size(fd);
+	if (size != ref_size) {
+		pango_layout_set_width(l, -1);
+		pango_layout_set_text(l, "M", -1);
+		ref = pango_layout_get_baseline(l) / PANGO_SCALE;
+		ref_size = size;
+	}
 	int pw, ph;
 	pango_layout_set_width(l, w > 0 ? w * PANGO_SCALE : -1);
 	pango_layout_set_ellipsize(l, PANGO_ELLIPSIZE_END);
 	pango_layout_set_text(l, s, -1);
 	pango_layout_get_pixel_size(l, &pw, &ph);
 	ui_rgb(cr, col);
-	cairo_move_to(cr, x, y);
+	cairo_move_to(cr, x, y + ref - pango_layout_get_baseline(l) / PANGO_SCALE);
 	pango_cairo_show_layout(cr, l);
 	return pw;
 }
@@ -374,6 +388,19 @@ int main(int argc, char **argv)
 
 	surf = cairo_xlib_surface_create(dpy, win, DefaultVisual(dpy, DefaultScreen(dpy)),
 					 WIN_W, WIN_H);
+	/* not installed system-wide; Pango falls back to them through FONT_FAMILY.
+	 * The CJK font's 12px design is asked for at 16 or 32 px, so scale it back to a whole
+	 * multiple of 12 or it smears. */
+	static const char *fallback[] = {FALLBACK_FILES};
+	for (size_t i = 0; i < G_N_ELEMENTS(fallback); i++)
+		FcConfigAppFontAddFile(NULL, (const FcChar8 *)fallback[i]);
+	FcConfigParseAndLoadFromMemory(FcConfigGetCurrent(), (const FcChar8 *)
+		"<fontconfig><match target=\"font\">"
+		"<test name=\"family\"><string>" CJK_FAMILY "</string></test>"
+		"<edit name=\"matrix\" mode=\"assign\"><times><name>matrix</name>"
+		"<matrix><double>0.75</double><double>0</double>"
+		"<double>0</double><double>0.75</double></matrix></times></edit>"
+		"</match></fontconfig>", FcFalse);
 	font = pango_font_description_from_string(FONT_FAMILY);
 	pango_font_description_set_absolute_size(font, FONT_PX * PANGO_SCALE);
 	tab_font = pango_font_description_from_string(FONT_FAMILY);

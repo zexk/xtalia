@@ -31,9 +31,19 @@
             font ? "Tessera Mono",
             fontPx ? 32, # 2x strike
             tabFontPx ? 16,
+            # pixel CJK fallback, loaded from the store at startup. The 12px cut has
+            # far more kanji than the 16px one; main.c scales it by 0.75 so it lands
+            # on whole pixels (24 px at 2x, 12 px at 1x).
+            cjkFamily ? "Ark Pixel 12px M ja",
+            cjkFile ? "${pkgs.ark-pixel-font}/share/fonts/opentype/ark-pixel-12px-monospaced-ja.otf",
+            # last resort for what Ark lacks: 16px design, so 2x stays whole pixels
+            lastFamily ? "Unifont-JP",
+            lastFile ? "${pkgs.unifont}/share/fonts/opentype/unifont/unifont_jp.otf",
           }:
           pkgs.writeText "theme.h" ''
-            #define FONT_FAMILY "${font}"
+            #define FONT_FAMILY "${font}, ${cjkFamily}, ${lastFamily}"
+            #define FALLBACK_FILES "${cjkFile}", "${lastFile}"
+            #define CJK_FAMILY "${cjkFamily}"
             #define FONT_PX ${toString fontPx}
             #define TAB_FONT_PX ${toString tabFontPx}
             #define COL_BG0 ${hex p.backgrounds.bg0}
