@@ -1,5 +1,5 @@
 {
-  description = "xtalia: control center for oxwm on X11";
+  description = "xtalia: control center for X11";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
