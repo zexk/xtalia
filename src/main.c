@@ -22,7 +22,6 @@
 #define TAB_H (FONT_PX + PAD)
 
 #define STUB(n) static const struct tab n##_tab = {.name = #n}
-STUB(network);
 STUB(bluetooth);
 STUB(calendar);
 STUB(notifications);
@@ -46,6 +45,7 @@ static struct sockaddr_un addr;
 static int cur;
 static int tab_x[NTABS + 1];
 static guint redraw_id;
+int ui_capture;
 
 static void die(const char *fmt, ...)
 {
@@ -184,6 +184,13 @@ static void on_key(XKeyEvent *e)
 	KeySym ks = XLookupKeysym(e, (e->state & ShiftMask) ? 1 : 0);
 	if (IsModifierKey(ks))
 		return;
+	char text[8];
+	int n = XLookupString(e, text, sizeof text - 1, NULL, NULL);
+	text[n > 0 ? n : 0] = '\0';
+	if (ui_capture) {
+		tabs[cur]->key(ks, e->state, text);
+		return;
+	}
 	int g = pending_g;
 	pending_g = 0;
 
@@ -199,7 +206,7 @@ static void on_key(XKeyEvent *e)
 		pending_g = 1;
 	else if (tabs[cur]->key) {
 		/* tabs see gg and G as Home and End */
-		tabs[cur]->key(ks == XK_g ? XK_Home : ks == XK_G ? XK_End : ks, e->state);
+		tabs[cur]->key(ks == XK_g ? XK_Home : ks == XK_G ? XK_End : ks, e->state, text);
 		return;
 	}
 	redraw();
@@ -212,7 +219,7 @@ static void on_click(XButtonEvent *e)
 			tabs[cur]->click(e->x, e->y, e->button);
 		return;
 	}
-	if (e->button != Button1)
+	if (e->button != Button1 || ui_capture) /* a prompt keeps its tab */
 		return;
 	for (int i = 0; i < NTABS; i++)
 		if (e->x >= tab_x[i] && e->x < tab_x[i + 1]) {
@@ -252,7 +259,7 @@ static gboolean on_client(gint lfd, GIOCondition c, gpointer u)
 	int i = buf[0] ? tab_index(buf) : cur;
 	if (i == cur)
 		g_main_loop_quit(loop);
-	else if (i >= 0) {
+	else if (i >= 0 && !ui_capture) {
 		cur = i;
 		redraw();
 	}

@@ -20,7 +20,7 @@ text, like dmenu.
   inside a tab, `gg` and `G` go to the first and last row, `Enter`
   activates, `q` or `Esc` closes. Mouse works too.
 - Colors and font come from the nix build. No runtime config file.
-- Stack: C99, xlib, cairo, pango, sd-bus, libpulse, libical.
+- Stack: C99, xlib, cairo, pango, GLib with GDBus, libpulse, libical.
 
 ## Tabs
 

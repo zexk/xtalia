@@ -2,7 +2,7 @@ PREFIX ?= /usr/local
 # theme.h with FONT_* and COL_* defines; the flake sets this
 THEME ?= theme.h
 
-PKGS = x11 xinerama cairo pangocairo glib-2.0 libpulse libpulse-mainloop-glib
+PKGS = x11 xinerama cairo pangocairo glib-2.0 gio-unix-2.0 libpulse libpulse-mainloop-glib
 CFLAGS ?= -O2 -g
 CFLAGS += -std=c99 -D_POSIX_C_SOURCE=200809L -Wall -Wextra -include $(THEME) \
 	$(shell pkg-config --cflags $(PKGS))

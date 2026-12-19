@@ -14,11 +14,15 @@ struct tab {
 	const char *name;
 	void (*init)(void);
 	void (*draw)(cairo_t *cr, PangoLayout *l, int x, int y, int w, int h);
-	void (*key)(KeySym ks, unsigned state);
+	/* text is what the key types, "" for none */
+	void (*key)(KeySym ks, unsigned state, const char *text);
 	void (*click)(int x, int y, unsigned button);
 };
 
-extern const struct tab audio_tab;
+extern const struct tab audio_tab, network_tab;
+
+/* While set, every key goes to the current tab, Esc and q included. */
+extern int ui_capture;
 
 /* Schedules one repaint on the next idle turn of the main loop. */
 void redraw(void);

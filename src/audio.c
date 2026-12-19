@@ -280,9 +280,9 @@ static void audio_draw(cairo_t *cr, PangoLayout *l, int x, int y, int w, int h)
 	}
 }
 
-static void audio_key(KeySym ks, unsigned state)
+static void audio_key(KeySym ks, unsigned state, const char *text)
 {
-	(void)state;
+	(void)state, (void)text;
 	switch (ks) {
 	case XK_j: case XK_Down: if (sel + 1 < nrows) sel++; break;
 	case XK_k: case XK_Up: if (sel > 0) sel--; break;
