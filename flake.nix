@@ -61,6 +61,7 @@
           libpulseaudio
           libical
           libmpdclient
+          gdk-pixbuf
         ];
 
         mkXtalia =

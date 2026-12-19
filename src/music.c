@@ -1,8 +1,10 @@
+#include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 
 #include <X11/keysym.h>
 #include <glib-unix.h>
+#include <gdk-pixbuf/gdk-pixbuf.h>
 #include <mpd/client.h>
 
 #include "xtalia.h"
@@ -28,6 +30,9 @@ static unsigned elapsed_ms, total_s;
 static gint64 elapsed_at; /* monotonic time of elapsed_ms */
 static int volume = -1, random_on, repeat_on, single_on, consume_on, cur_pos = -1;
 static char artist[128], title[160], album[160];
+static cairo_surface_t *art; /* cover of the current track, ART px square */
+static char art_uri[256];
+#define ART (4 * LINE - PAD)
 
 static struct track queue[MAXQ], results[MAXR];
 static int nqueue, nresults;
@@ -89,6 +94,62 @@ static int check(void)
 	return 0;
 }
 
+static cairo_surface_t *to_surface(GdkPixbuf *pb)
+{
+	int w = gdk_pixbuf_get_width(pb), h = gdk_pixbuf_get_height(pb);
+	int ch = gdk_pixbuf_get_n_channels(pb), rs = gdk_pixbuf_get_rowstride(pb);
+	const guchar *px = gdk_pixbuf_read_pixels(pb);
+	cairo_surface_t *s = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, w, h);
+	unsigned char *d = cairo_image_surface_get_data(s);
+	int ds = cairo_image_surface_get_stride(s);
+	cairo_surface_flush(s);
+	for (int y = 0; y < h; y++)
+		for (int x = 0; x < w; x++) {
+			const guchar *p = px + y * rs + x * ch;
+			unsigned a = ch == 4 ? p[3] : 255; /* cairo wants premultiplied */
+			((uint32_t *)(d + y * ds))[x] = a << 24 | (p[0] * a / 255) << 16 |
+							 (p[1] * a / 255) << 8 | (p[2] * a / 255);
+		}
+	cairo_surface_mark_dirty(s);
+	return s;
+}
+
+/* Embedded picture first (beets embedart), then a cover file in the album folder. */
+static void fetch_art(const char *uri)
+{
+	static unsigned char chunk[64 * 1024];
+	if (art)
+		cairo_surface_destroy(art);
+	art = NULL;
+	g_strlcpy(art_uri, uri, sizeof art_uri);
+	if (!uri[0])
+		return;
+
+	GByteArray *buf = g_byte_array_new();
+	for (int embedded = 1; embedded >= 0 && !buf->len; embedded--) {
+		int n;
+		while ((n = embedded ? mpd_run_readpicture(conn, uri, buf->len, chunk, sizeof chunk)
+				     : mpd_run_albumart(conn, uri, buf->len, chunk, sizeof chunk)) > 0 &&
+		       buf->len < (16u << 20))
+			g_byte_array_append(buf, chunk, (guint)n);
+		/* "no picture" is a server error; not worth a status line */
+		if (mpd_connection_get_error(conn) == MPD_ERROR_SERVER)
+			mpd_connection_clear_error(conn);
+	}
+
+	GdkPixbufLoader *ld = gdk_pixbuf_loader_new();
+	int ok = buf->len && gdk_pixbuf_loader_write(ld, buf->data, buf->len, NULL);
+	ok = gdk_pixbuf_loader_close(ld, NULL) && ok;
+	GdkPixbuf *pb = ok ? gdk_pixbuf_loader_get_pixbuf(ld) : NULL;
+	if (pb) {
+		GdkPixbuf *sc = gdk_pixbuf_scale_simple(pb, ART, ART, GDK_INTERP_BILINEAR);
+		art = to_surface(sc);
+		g_object_unref(sc);
+	}
+	g_object_unref(ld);
+	g_byte_array_free(buf, TRUE);
+}
+
 static void refresh(void)
 {
 	struct mpd_status *s = mpd_run_status(conn);
@@ -118,7 +179,11 @@ static void refresh(void)
 		tag(title, sizeof title, song, MPD_TAG_TITLE);
 		if (!title[0])
 			g_strlcpy(title, t.label, sizeof title);
+		if (strcmp(t.uri, art_uri))
+			fetch_art(t.uri);
 		mpd_song_free(song);
+	} else if (art_uri[0]) {
+		fetch_art("");
 	}
 	if (!check())
 		return;
@@ -269,14 +334,22 @@ static void music_draw(cairo_t *cr, PangoLayout *l, int x, int y, int w, int h)
 		return;
 	}
 
-	/* now playing */
+	/* now playing, with the cover to its left when there is one */
+	int nx = x, nw = w;
+	if (art) {
+		cairo_set_source_surface(cr, art, x, y + PAD / 2);
+		cairo_rectangle(cr, x, y + PAD / 2, ART, ART);
+		cairo_fill(cr);
+		nx = x + ART + 2 * PAD;
+		nw = x + w - nx;
+	}
 	unsigned el = elapsed_ms / 1000;
 	if (state == MPD_STATE_PLAY)
 		el = (unsigned)((elapsed_ms + (g_get_monotonic_time() - elapsed_at) / 1000) / 1000);
 	if (total_s && el > total_s)
 		el = total_s;
 	const char *sname = state == MPD_STATE_PLAY ? "playing" : state == MPD_STATE_PAUSE ? "paused" : "stopped";
-	ui_text(cr, l, x, y + 2 * PX, 0, state == MPD_STATE_PLAY ? COL_IRIS : COL_FG2, sname);
+	ui_text(cr, l, nx, y + 2 * PX, 0, state == MPD_STATE_PLAY ? COL_IRIS : COL_FG2, sname);
 	fmt_time(a, sizeof a, el);
 	fmt_time(b, sizeof b, total_s);
 	snprintf(buf, sizeof buf, "%s / %s", a, b);
@@ -284,18 +357,18 @@ static void music_draw(cairo_t *cr, PangoLayout *l, int x, int y, int w, int h)
 	if (state != MPD_STATE_STOP)
 		ui_text(cr, l, x + w - tw, y + 2 * PX, 0, COL_FG1, buf);
 	snprintf(buf, sizeof buf, "%s%s%s", artist, artist[0] ? " - " : "", title);
-	ui_text(cr, l, x + 9 * CHAR_W, y + 2 * PX, w - 9 * CHAR_W - tw - 2 * CHAR_W, COL_FG0,
+	ui_text(cr, l, nx + 9 * CHAR_W, y + 2 * PX, nw - 9 * CHAR_W - tw - 2 * CHAR_W, COL_FG0,
 		state == MPD_STATE_STOP ? "" : buf);
 	y += LINE;
-	ui_text(cr, l, x + 9 * CHAR_W, y + 2 * PX, w - 9 * CHAR_W, COL_FG2,
+	ui_text(cr, l, nx + 9 * CHAR_W, y + 2 * PX, nw - 9 * CHAR_W, COL_FG2,
 		state == MPD_STATE_STOP ? "" : album);
 	y += LINE;
-	ui_rect(cr, x, y + LINE / 2 - 2 * PX, w, 4 * PX, COL_BG3);
+	ui_rect(cr, nx, y + LINE / 2 - 2 * PX, nw, 4 * PX, COL_BG3);
 	if (total_s)
-		ui_rect(cr, x, y + LINE / 2 - 2 * PX, (int)((double)w * el / total_s), 4 * PX, COL_IRIS);
+		ui_rect(cr, nx, y + LINE / 2 - 2 * PX, (int)((double)nw * el / total_s), 4 * PX, COL_IRIS);
 	y += LINE;
 
-	int fx = x;
+	int fx = nx;
 	const struct {
 		const char *name;
 		int on;
