@@ -23,7 +23,7 @@
 #define TAB_H (TAB_FONT_PX + TAB_PAD)
 
 static const struct tab *tabs[] = {
-	&audio_tab, &network_tab, &bluetooth_tab, &calendar_tab,
+	&audio_tab, &music_tab, &network_tab, &bluetooth_tab, &calendar_tab,
 	&notifications_tab, &power_tab, &monitor_tab, &system_tab,
 };
 #define NTABS (int)(sizeof tabs / sizeof *tabs)

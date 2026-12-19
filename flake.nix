@@ -60,6 +60,7 @@
           pango
           libpulseaudio
           libical
+          libmpdclient
         ];
 
         mkXtalia =
