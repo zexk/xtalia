@@ -1,0 +1,42 @@
+# Scope
+
+xtalia is a control center for oxwm on X11: one window with tabs, opened by keybind. It covers
+what the rest of the setup has no UI for. The oxwm bar, dunst, slock with xss-lock, dmenu and
+`shot` stay as they are, and xtalia talks to them instead of replacing them.
+
+## Look
+
+Same as the rest of the desktop: Tessera Mono at native bitmap size, umbra colors, flat
+rectangles, 3 px iris frame like dunst and oxwm borders. Selection is iris background with bg0
+text, like dmenu.
+
+## Shell
+
+- One override-redirect window, top right of the monitor under the pointer.
+- `xtalia [tab]` opens on a tab. Calling it while open switches to that tab, or closes the
+  window when the tab is already shown. One process per open window, coordinated over a unix
+  socket in `$XDG_RUNTIME_DIR`.
+- Keys: `Tab` and `Shift+Tab` switch tabs, `1`-`8` jump, `hjkl` move inside a tab, `Enter`
+  activates, `Esc` closes. Mouse works too.
+- Colors and font come from the nix build. No runtime config file.
+- Stack: C99, xlib, cairo, pango, sd-bus, libpulse, libical.
+
+## Tabs
+
+| tab | v1 | backend |
+|---|---|---|
+| audio | sinks and sources: default, volume, mute. Per-app streams: volume, mute | libpulse (pipewire-pulse) |
+| network | wifi on/off, scan list with signal and security, connect with PSK prompt, forget, current SSID and IP, VPN up/down | NetworkManager over D-Bus |
+| bluetooth | power, scan, paired list, connect and disconnect, battery, pairing agent with PIN confirm | BlueZ over D-Bus |
+| calendar | month grid, events for the selected day, upcoming list | local `.ics` directory, libical |
+| notifications | dunst history, clear, do-not-disturb toggle | `dunstctl` |
+| power | lock, logout, suspend, reboot, poweroff, with confirm | logind over D-Bus, `loginctl lock-session` |
+| monitor | cpu, ram, amdgpu, temperatures, disk, network, short history graphs | `/proc`, `/sys`, hwmon |
+| system | distro, kernel, uptime, host, NixOS generation, flake rev | `/etc/os-release`, `/run/current-system` |
+
+## Not now
+
+Moving streams between devices, enterprise wifi, bluetooth file transfer, writing calendar
+events and reminders, a notification daemon of its own, a process list, a home tab, and a bar.
+A bar needs oxwm to publish tag state (`_NET_CURRENT_DESKTOP`, `_NET_WM_DESKTOP`) and honor
+struts, which it does not do yet.
