@@ -74,7 +74,6 @@
             #define SITES ${list sites}
             #define CURL "${pkgs.curl}/bin/curl"
             #define XCLIP "${pkgs.xclip}/bin/xclip"
-            #define SATTY "${pkgs.satty}/bin/satty"
             #define TESSERACT "${ocr}/bin/tesseract"
             #define ZBARIMG "${pkgs.zbar}/bin/zbarimg"
             #define FONT_PX ${toString fontPx}

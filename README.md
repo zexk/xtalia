@@ -45,7 +45,7 @@ monitor, `h` `j` `k` `l` move the pointer a pixel. Then:
 |---|---|
 | `Enter` | copy image |
 | `s` | save to `~/Pictures/screenshots` |
-| `a` | annotate in satty |
+| `a` | annotate: `p` pen, `a` arrow, `r` rectangle, `m` marker, `t` text, `x` pixelate, `c` color, `[` `]` size, `u` undo, `Esc` done; copy and save keep the marks |
 | `r` | record to `~/Videos/clips` (gpu-screen-recorder on PATH); `xtalia grab` again stops |
 | `t` | copy text (tesseract, English and Japanese) |
 | `q` | copy QR or barcode contents |
