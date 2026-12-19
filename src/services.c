@@ -34,15 +34,15 @@ struct site {
 	int ms, busy;
 };
 
-static const char *watch[] = {SERVICES};
-static const char *hosts[] = {SITES};
-#define NWATCH (int)G_N_ELEMENTS(watch)
-#define NSITES (int)G_N_ELEMENTS(hosts)
+static const char *watch[] = {SERVICES NULL};
+static const char *hosts[] = {SITES NULL};
+#define NWATCH ((int)G_N_ELEMENTS(watch) - 1)
+#define NSITES ((int)G_N_ELEMENTS(hosts) - 1)
 
 static GDBusConnection *bus[2];
 static struct unit units[MAXU], failed[MAXU];
 static struct timer timers[MAXU];
-static struct site sites[NSITES];
+static struct site sites[NSITES + 1];
 static int nunits, nfailed, ntimers;
 static gint64 last_refresh, last_sites;
 static guint kick_id;
@@ -185,7 +185,8 @@ static void refresh(void)
 {
 	static const char *failed_state[] = {"failed"};
 	nunits = nfailed = ntimers = 0;
-	for (int b = SYS; b <= USER; b++)
+	/* no patterns would list every unit */
+	for (int b = SYS; b <= USER && NWATCH; b++)
 		collect(list_units(b, NULL, 0, watch, NWATCH), b, units, &nunits, NULL, 0);
 	qsort(units, (size_t)nunits, sizeof *units, by_order);
 	for (int b = SYS; b <= USER; b++)
@@ -373,6 +374,8 @@ static void services_draw(cairo_t *cr, PangoLayout *l, int x, int y, int w, int 
 	/* left: watched services, then other failed units */
 	int ly = y;
 	ui_text(cr, l, x, ly + 2 * PX, 0, COL_FG2, "services");
+	if (!NWATCH)
+		ui_text(cr, l, x + 10 * CHAR_W, ly + 2 * PX, 0, COL_FG3, "none set (flake: services)");
 	ly = draw_units(cr, l, x, ly + LINE, cw, bottom, units, nunits, 0) + LINE / 2;
 	ui_text(cr, l, x, ly + 2 * PX, 0, nfailed ? COL_ERROR : COL_FG2, "failed");
 	if (!nfailed)
@@ -407,6 +410,8 @@ static void services_draw(cairo_t *cr, PangoLayout *l, int x, int y, int w, int 
 	}
 	ry += LINE / 2;
 	ui_text(cr, l, rx, ry + 2 * PX, 0, COL_FG2, "sites");
+	if (!NSITES)
+		ui_text(cr, l, rx + 7 * CHAR_W, ry + 2 * PX, 0, COL_FG3, "none set (flake: sites)");
 	ry += LINE;
 	for (int i = 0; i < NSITES && ry + LINE <= bottom; i++, ry += LINE) {
 		const struct site *s = &sites[i];
