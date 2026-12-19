@@ -1,10 +1,9 @@
-#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #include <X11/keysym.h>
-#include <gio/gio.h>
+#include "bus.h"
 
 #include "xtalia.h"
 
@@ -46,8 +45,7 @@ static struct net nets[MAXN];
 static int nnets;
 static struct vpn vpns[MAXV];
 static int nvpns;
-static char status[160];
-static unsigned status_col = COL_FG2;
+static struct status st = {"", COL_FG2};
 static int sel, scroll, pending_d;
 static int row_y[1 + MAXN + MAXV];
 static guint refresh_id;
@@ -57,37 +55,20 @@ static struct net prompt_net;
 static char pw[128];
 static int pwlen;
 
-static void set_status(unsigned col, const char *fmt, ...) G_GNUC_PRINTF(2, 3);
-static void set_status(unsigned col, const char *fmt, ...)
-{
-	va_list ap;
-	va_start(ap, fmt);
-	vsnprintf(status, sizeof status, fmt, ap);
-	va_end(ap);
-	status_col = col;
-	redraw();
-}
-
 static GVariant *call(const char *path, const char *iface, const char *method,
 		      GVariant *args, const char *rtype)
 {
-	GError *e = NULL;
-	GVariant *r = g_dbus_connection_call_sync(bus, NM, path, iface, method, args,
-						  rtype ? G_VARIANT_TYPE(rtype) : NULL,
-						  G_DBUS_CALL_FLAGS_NONE, 2000, NULL, &e);
-	if (e)
-		g_error_free(e);
-	return r;
+	return bus_call(bus, NM, path, iface, method, args, rtype);
 }
 
 static GVariant *getall(const char *path, const char *iface)
 {
-	GVariant *r = call(path, PROPS, "GetAll", g_variant_new("(s)", iface), "(a{sv})");
-	if (!r)
-		return NULL;
-	GVariant *d = g_variant_get_child_value(r, 0);
-	g_variant_unref(r);
-	return d;
+	return bus_getall(bus, NM, path, iface);
+}
+
+static void call_async(const char *path, const char *iface, const char *method, GVariant *args)
+{
+	bus_call_async(bus, NM, path, iface, method, args, 30000, &st, NULL);
 }
 
 static void copy_ssid(char *dst, size_t n, GVariant *ay)
@@ -100,27 +81,6 @@ static void copy_ssid(char *dst, size_t n, GVariant *ay)
 	gchar *s = g_utf8_make_valid(b, len);
 	snprintf(dst, n, "%s", s);
 	g_free(s);
-}
-
-static void done_cb(GObject *src, GAsyncResult *res, gpointer u)
-{
-	(void)u;
-	GError *e = NULL;
-	GVariant *r = g_dbus_connection_call_finish(G_DBUS_CONNECTION(src), res, &e);
-	if (r)
-		g_variant_unref(r);
-	if (e) {
-		g_dbus_error_strip_remote_error(e);
-		set_status(COL_ERROR, "%s", e->message);
-		g_error_free(e);
-	}
-}
-
-static void call_async(const char *path, const char *iface, const char *method, GVariant *args)
-{
-	g_dbus_connection_call(bus, NM, path, iface, method, args, NULL,
-			       G_DBUS_CALL_FLAGS_ALLOW_INTERACTIVE_AUTHORIZATION, 30000, NULL,
-			       done_cb, NULL);
 }
 
 static void find_device(void)
@@ -302,7 +262,7 @@ static void refresh(void)
 		find_device();
 	GVariant *d = getall(NM_PATH, NM);
 	if (!d) {
-		set_status(COL_ERROR, "NetworkManager is not running");
+		status_set(&st, COL_ERROR, "NetworkManager is not running");
 		return;
 	}
 	gboolean b = FALSE;
@@ -381,7 +341,7 @@ static void rescan(void)
 	if (!dev[0])
 		return;
 	call_async(dev, NM ".Device.Wireless", "RequestScan", g_variant_new("(a{sv})", NULL));
-	set_status(COL_FG2, "scanning");
+	status_set(&st, COL_FG2, "scanning");
 }
 
 static void network_init(void)
@@ -389,7 +349,7 @@ static void network_init(void)
 	GError *e = NULL;
 	bus = g_bus_get_sync(G_BUS_TYPE_SYSTEM, NULL, &e);
 	if (!bus) {
-		set_status(COL_ERROR, "system bus: %s", e->message);
+		status_set(&st, COL_ERROR, "system bus: %s", e->message);
 		g_error_free(e);
 		return;
 	}
@@ -397,7 +357,7 @@ static void network_init(void)
 					   G_DBUS_SIGNAL_FLAGS_NONE, sig_cb, NULL, NULL);
 	refresh();
 	rescan();
-	status[0] = '\0';
+	st.msg[0] = '\0';
 }
 
 static const char *sec_name(const struct net *n)
@@ -431,35 +391,35 @@ static void connect_net(const struct net *n)
 {
 	if (n->active) {
 		call_async(dev, NM ".Device", "Disconnect", NULL);
-		set_status(COL_FG2, "disconnecting");
+		status_set(&st, COL_FG2, "disconnecting");
 		return;
 	}
 	if (n->conn[0]) {
 		call_async(NM_PATH, NM, "ActivateConnection", g_variant_new("(ooo)", n->conn, dev, n->ap));
-		set_status(COL_FG2, "connecting to %s", n->ssid);
+		status_set(&st, COL_FG2, "connecting to %s", n->ssid);
 		return;
 	}
 	if (n->sec & SEC_8021X) {
-		set_status(COL_WARN, "enterprise wifi is not supported yet");
+		status_set(&st, COL_WARN, "enterprise wifi is not supported yet");
 		return;
 	}
 	if (n->sec || n->privacy) {
 		if (!(n->sec & (SEC_PSK | SEC_SAE))) {
-			set_status(COL_WARN, "unsupported security");
+			status_set(&st, COL_WARN, "unsupported security");
 			return;
 		}
 		prompt_net = *n;
 		pwlen = 0;
 		pw[0] = '\0';
 		ui_capture = 1;
-		status[0] = '\0';
+		st.msg[0] = '\0';
 		redraw();
 		return;
 	}
 	GVariantBuilder b;
 	g_variant_builder_init(&b, G_VARIANT_TYPE("a{sa{sv}}"));
 	call_async(NM_PATH, NM, "AddAndActivateConnection", g_variant_new("(a{sa{sv}}oo)", &b, dev, n->ap));
-	set_status(COL_FG2, "connecting to %s", n->ssid);
+	status_set(&st, COL_FG2, "connecting to %s", n->ssid);
 }
 
 /* ponytail: no secret agent, so a wrong password stays saved; dd forgets it. */
@@ -477,12 +437,12 @@ static void submit_password(void)
 	memset(pw, 0, sizeof pw);
 	pwlen = 0;
 	ui_capture = 0;
-	set_status(COL_FG2, "connecting to %s", prompt_net.ssid);
+	status_set(&st, COL_FG2, "connecting to %s", prompt_net.ssid);
 }
 
 static void activate(void)
 {
-	status_col = COL_FG2;
+	st.col = COL_FG2;
 	if (sel == 0) {
 		call_async(NM_PATH, PROPS, "Set",
 			   g_variant_new("(ssv)", NM, "WirelessEnabled", g_variant_new_boolean(!wifi_on)));
@@ -502,7 +462,7 @@ static void forget(void)
 	if (sel < 1 || sel > nnets || !nets[sel - 1].conn[0])
 		return;
 	call_async(nets[sel - 1].conn, NM ".Settings.Connection", "Delete", NULL);
-	set_status(COL_FG2, "forgot %s", nets[sel - 1].ssid);
+	status_set(&st, COL_FG2, "forgot %s", nets[sel - 1].ssid);
 }
 
 static void network_draw(cairo_t *cr, PangoLayout *l, int x, int y, int w, int h)
@@ -513,7 +473,7 @@ static void network_draw(cairo_t *cr, PangoLayout *l, int x, int y, int w, int h
 	if (sel >= nrows())
 		sel = nrows() - 1;
 	if (!bus) {
-		ui_text(cr, l, x, y + 2, w, COL_ERROR, status);
+		ui_text(cr, l, x, y + 2, w, COL_ERROR, st.msg);
 		return;
 	}
 
@@ -594,8 +554,8 @@ static void network_draw(cairo_t *cr, PangoLayout *l, int x, int y, int w, int h
 		stars[pwlen] = '\0';
 		snprintf(buf, sizeof buf, "password for %s: %s_", prompt_net.ssid, stars);
 		ui_text(cr, l, x, bottom + 2, w, COL_IRIS, buf);
-	} else if (status[0]) {
-		ui_text(cr, l, x, bottom + 2, w, status_col, status);
+	} else if (st.msg[0]) {
+		ui_text(cr, l, x, bottom + 2, w, st.col, st.msg);
 	}
 }
 

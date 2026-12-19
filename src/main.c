@@ -22,7 +22,6 @@
 #define TAB_H (FONT_PX + PAD)
 
 #define STUB(n) static const struct tab n##_tab = {.name = #n}
-STUB(bluetooth);
 STUB(calendar);
 STUB(notifications);
 STUB(power);
@@ -176,6 +175,24 @@ void redraw(void)
 {
 	if (!redraw_id)
 		redraw_id = g_idle_add(redraw_idle, NULL);
+}
+
+void ui_show(const struct tab *t)
+{
+	for (int i = 0; i < NTABS; i++)
+		if (tabs[i] == t)
+			cur = i;
+	redraw();
+}
+
+void status_set(struct status *st, unsigned col, const char *fmt, ...)
+{
+	va_list ap;
+	va_start(ap, fmt);
+	vsnprintf(st->msg, sizeof st->msg, fmt, ap);
+	va_end(ap);
+	st->col = col;
+	redraw();
 }
 
 static void on_key(XKeyEvent *e)

@@ -19,7 +19,18 @@ struct tab {
 	void (*click)(int x, int y, unsigned button);
 };
 
-extern const struct tab audio_tab, network_tab;
+extern const struct tab audio_tab, network_tab, bluetooth_tab;
+
+/* Brings a tab to the front, e.g. when a pairing request needs an answer. */
+void ui_show(const struct tab *t);
+
+/* One-line message at the bottom of a tab. */
+struct status {
+	char msg[160];
+	unsigned col;
+};
+void status_set(struct status *st, unsigned col, const char *fmt, ...)
+	__attribute__((format(printf, 3, 4)));
 
 /* While set, every key goes to the current tab, Esc and q included. */
 extern int ui_capture;
