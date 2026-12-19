@@ -19,7 +19,8 @@ struct tab {
 	void (*click)(int x, int y, unsigned button);
 };
 
-extern const struct tab audio_tab, network_tab, bluetooth_tab, calendar_tab;
+extern const struct tab audio_tab, network_tab, bluetooth_tab, calendar_tab,
+	notifications_tab;
 
 /* Brings a tab to the front, e.g. when a pairing request needs an answer. */
 void ui_show(const struct tab *t);
@@ -40,6 +41,8 @@ void redraw(void);
 
 void ui_rgb(cairo_t *cr, unsigned col);
 void ui_rect(cairo_t *cr, int x, int y, int w, int h, unsigned col);
+/* Scrolls a list of n rows showing vis so row i stays in view. Returns vis, at least 1. */
+int ui_follow(int *scroll, int i, int n, int vis);
 /* Draws one line, ellipsized to w pixels when w > 0. Returns its width. */
 int ui_text(cairo_t *cr, PangoLayout *l, int x, int y, int w, unsigned col,
 	    const char *s);

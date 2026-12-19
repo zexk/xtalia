@@ -22,7 +22,6 @@
 #define TAB_H (FONT_PX + PAD)
 
 #define STUB(n) static const struct tab n##_tab = {.name = #n}
-STUB(notifications);
 STUB(power);
 STUB(monitor);
 STUB(system);
@@ -67,6 +66,21 @@ void ui_rect(cairo_t *cr, int x, int y, int w, int h, unsigned col)
 	ui_rgb(cr, col);
 	cairo_rectangle(cr, x, y, w, h);
 	cairo_fill(cr);
+}
+
+int ui_follow(int *scroll, int i, int n, int vis)
+{
+	if (vis < 1)
+		vis = 1;
+	if (i >= 0 && i < n) {
+		if (i < *scroll)
+			*scroll = i;
+		if (i >= *scroll + vis)
+			*scroll = i - vis + 1;
+	}
+	if (*scroll > n - vis)
+		*scroll = n > vis ? n - vis : 0;
+	return vis;
 }
 
 int ui_text(cairo_t *cr, PangoLayout *l, int x, int y, int w, unsigned col, const char *s)

@@ -494,17 +494,7 @@ static void network_draw(cairo_t *cr, PangoLayout *l, int x, int y, int w, int h
 
 	/* networks get whatever space the fixed rows leave */
 	int vis = (bottom - y - LINE * (2 + (nvpns ? nvpns : 1)) - LINE / 2) / LINE;
-	if (vis < 1)
-		vis = 1;
-	int ni = sel - 1;
-	if (ni >= 0 && ni < nnets) {
-		if (ni < scroll)
-			scroll = ni;
-		if (ni >= scroll + vis)
-			scroll = ni - vis + 1;
-	}
-	if (scroll > nnets - vis)
-		scroll = nnets > vis ? nnets - vis : 0;
+	vis = ui_follow(&scroll, sel - 1, nnets, vis);
 
 	ui_text(cr, l, x, y + 2, 0, COL_FG2, "networks");
 	y += LINE;

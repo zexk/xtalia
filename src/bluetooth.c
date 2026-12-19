@@ -428,17 +428,7 @@ static void bluetooth_draw(cairo_t *cr, PangoLayout *l, int x, int y, int w, int
 	y += LINE + LINE / 2;
 
 	int vis = (bottom - y - LINE - LINE / 2) / LINE;
-	if (vis < 1)
-		vis = 1;
-	int di = sel - 1;
-	if (di >= 0 && di < ndevs) {
-		if (di < scroll)
-			scroll = di;
-		if (di >= scroll + vis)
-			scroll = di - vis + 1;
-	}
-	if (scroll > ndevs - vis)
-		scroll = ndevs > vis ? ndevs - vis : 0;
+	vis = ui_follow(&scroll, sel - 1, ndevs, vis);
 
 	ui_text(cr, l, x, y + 2, 0, COL_FG2, "devices");
 	y += LINE;
