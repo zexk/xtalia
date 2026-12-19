@@ -29,11 +29,13 @@
         mkTheme =
           {
             font ? "Tessera Mono",
-            fontPx ? 16,
+            fontPx ? 32, # 2x strike
+            tabFontPx ? 16,
           }:
           pkgs.writeText "theme.h" ''
             #define FONT_FAMILY "${font}"
             #define FONT_PX ${toString fontPx}
+            #define TAB_FONT_PX ${toString tabFontPx}
             #define COL_BG0 ${hex p.backgrounds.bg0}
             #define COL_BG1 ${hex p.backgrounds.bg1}
             #define COL_BG2 ${hex p.backgrounds.bg2}

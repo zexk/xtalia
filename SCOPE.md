@@ -6,7 +6,8 @@ what the rest of the setup has no UI for. The oxwm bar, dunst, slock with xss-lo
 
 ## Look
 
-Same as the rest of the desktop: Tessera Mono at native bitmap size, umbra colors, flat
+Same as the rest of the desktop: Tessera Mono bitmap strikes (2x for content, 1x for the tab
+bar), umbra colors, flat
 rectangles, 3 px iris frame like dunst and oxwm borders. Selection is iris background with bg0
 text, like dmenu.
 

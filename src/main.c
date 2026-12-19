@@ -16,10 +16,11 @@
 
 #include "xtalia.h"
 
-#define WIN_W 760
-#define WIN_H 480
+#define WIN_W (760 * PX)
+#define WIN_H (480 * PX)
 #define BORDER 3 /* dunst frame_width, oxwm border width */
-#define TAB_H (FONT_PX + PAD)
+#define TAB_PAD 8
+#define TAB_H (TAB_FONT_PX + TAB_PAD)
 
 static const struct tab *tabs[] = {
 	&audio_tab, &network_tab, &bluetooth_tab, &calendar_tab,
@@ -30,7 +31,7 @@ static const struct tab *tabs[] = {
 static Display *dpy;
 static Window win;
 static cairo_surface_t *surf;
-static PangoFontDescription *font;
+static PangoFontDescription *font, *tab_font;
 static cairo_font_options_t *fontopts;
 static GMainLoop *loop;
 static struct sockaddr_un addr;
@@ -142,19 +143,20 @@ static void draw(void)
 	PangoLayout *l = pango_cairo_create_layout(cr);
 	pango_cairo_context_set_font_options(pango_layout_get_context(l), fontopts);
 	pango_layout_context_changed(l);
-	pango_layout_set_font_description(l, font);
+	pango_layout_set_font_description(l, tab_font);
 
 	int x = BORDER;
 	for (int i = 0; i < NTABS; i++) {
-		int w = (int)strlen(tabs[i]->name) * CHAR_W + 2 * PAD;
+		int w = (int)strlen(tabs[i]->name) * (TAB_FONT_PX / 2) + 2 * TAB_PAD;
 		tab_x[i] = x;
 		if (i == cur)
 			ui_rect(cr, x, BORDER, w, TAB_H, COL_IRIS);
-		ui_text(cr, l, x + PAD, BORDER + (TAB_H - FONT_PX) / 2, 0,
+		ui_text(cr, l, x + TAB_PAD, BORDER + (TAB_H - TAB_FONT_PX) / 2, 0,
 			i == cur ? COL_BG0 : COL_FG1, tabs[i]->name);
 		x += w;
 	}
 	tab_x[NTABS] = x;
+	pango_layout_set_font_description(l, font);
 
 	int bx = BORDER + PAD, by = BORDER + TAB_H + PAD;
 	int bw = WIN_W - 2 * (BORDER + PAD), bh = WIN_H - by - BORDER - PAD;
@@ -374,6 +376,8 @@ int main(int argc, char **argv)
 					 WIN_W, WIN_H);
 	font = pango_font_description_from_string(FONT_FAMILY);
 	pango_font_description_set_absolute_size(font, FONT_PX * PANGO_SCALE);
+	tab_font = pango_font_description_from_string(FONT_FAMILY);
+	pango_font_description_set_absolute_size(tab_font, TAB_FONT_PX * PANGO_SCALE);
 	/* bitmap font: no smoothing, whole-pixel advances */
 	fontopts = cairo_font_options_create();
 	cairo_font_options_set_antialias(fontopts, CAIRO_ANTIALIAS_NONE);
@@ -392,6 +396,7 @@ int main(int argc, char **argv)
 	unlink(addr.sun_path);
 	cairo_font_options_destroy(fontopts);
 	pango_font_description_free(font);
+	pango_font_description_free(tab_font);
 	cairo_surface_destroy(surf);
 	XUngrabKeyboard(dpy, CurrentTime);
 	XDestroyWindow(dpy, win);

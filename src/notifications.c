@@ -140,7 +140,7 @@ static void notifications_draw(cairo_t *cr, PangoLayout *l, int x, int y, int w,
 	if (sel > nnotes)
 		sel = nnotes;
 	if (!bus) {
-		ui_text(cr, l, x, y + 2, w, COL_ERROR, st.msg);
+		ui_text(cr, l, x, y + 2 * PX, w, COL_ERROR, st.msg);
 		return;
 	}
 
@@ -148,16 +148,16 @@ static void notifications_draw(cairo_t *cr, PangoLayout *l, int x, int y, int w,
 	row_y[0] = y;
 	if (sel == 0)
 		ui_rect(cr, x - PAD / 2, y, w + PAD, LINE, COL_BG4);
-	ui_text(cr, l, x, y + 2, 0, COL_FG2, "do not disturb");
-	ui_text(cr, l, x + lab, y + 2, 0, paused ? COL_IRIS : COL_FG3, paused ? "on" : "off");
+	ui_text(cr, l, x, y + 2 * PX, 0, COL_FG2, "do not disturb");
+	ui_text(cr, l, x + lab, y + 2 * PX, 0, paused ? COL_IRIS : COL_FG3, paused ? "on" : "off");
 	y += LINE + LINE / 2;
 
 	int vis = (bottom - y - LINE - LINE / 2) / LINE;
 	vis = ui_follow(&scroll, sel - 1, nnotes, vis);
-	ui_text(cr, l, x, y + 2, 0, COL_FG2, "history");
+	ui_text(cr, l, x, y + 2 * PX, 0, COL_FG2, "history");
 	y += LINE;
 	if (!nnotes)
-		ui_text(cr, l, x + 2 * CHAR_W, y + 2, 0, COL_FG3, "empty");
+		ui_text(cr, l, x + 2 * CHAR_W, y + 2 * PX, 0, COL_FG3, "empty");
 
 	int app_x = x + 5 * CHAR_W, sum_x = app_x + 11 * CHAR_W;
 	for (int i = scroll; i < nnotes && i < scroll + vis; i++) {
@@ -167,18 +167,18 @@ static void notifications_draw(cairo_t *cr, PangoLayout *l, int x, int y, int w,
 		if (sel == 1 + i)
 			ui_rect(cr, x - PAD / 2, y, w + PAD, LINE, COL_BG4);
 		age(buf, sizeof buf, n->stamp);
-		ui_text(cr, l, x, y + 2, 0, COL_FG3, buf);
-		ui_text(cr, l, app_x, y + 2, 10 * CHAR_W, COL_FG2, n->app);
-		int sw = ui_text(cr, l, sum_x, y + 2, x + w - sum_x, n->critical ? COL_ERROR : COL_FG0,
+		ui_text(cr, l, x, y + 2 * PX, 0, COL_FG3, buf);
+		ui_text(cr, l, app_x, y + 2 * PX, 10 * CHAR_W, COL_FG2, n->app);
+		int sw = ui_text(cr, l, sum_x, y + 2 * PX, x + w - sum_x, n->critical ? COL_ERROR : COL_FG0,
 				 n->summary);
 		int bx = sum_x + sw + 2 * CHAR_W;
 		if (n->body[0] && bx < x + w - 4 * CHAR_W)
-			ui_text(cr, l, bx, y + 2, x + w - bx, COL_FG2, n->body);
+			ui_text(cr, l, bx, y + 2 * PX, x + w - bx, COL_FG2, n->body);
 		y += LINE;
 	}
 
 	if (st.msg[0])
-		ui_text(cr, l, x, bottom + 2, w, st.col, st.msg);
+		ui_text(cr, l, x, bottom + 2 * PX, w, st.col, st.msg);
 }
 
 static void notifications_key(KeySym ks, unsigned state, const char *text)

@@ -5,8 +5,10 @@
 #include <cairo/cairo.h>
 #include <pango/pangocairo.h>
 
-#define PAD 8
-#define LINE (FONT_PX + 4)
+/* layout unit: 1 at Tessera Mono's native 16 px, 2 at the 2x strike */
+#define PX (FONT_PX / 16)
+#define PAD (8 * PX)
+#define LINE (FONT_PX + 4 * PX)
 #define CHAR_W (FONT_PX / 2) /* Tessera Mono cell is 1:2 */
 
 /* Coordinates passed to draw and click are window coordinates. */

@@ -8,7 +8,7 @@
 #include "xtalia.h"
 
 #define MAXI 32
-#define BAR_W 200
+#define BAR_W (200 * PX)
 #define VOL_STEP (PA_VOLUME_NORM / 20) /* 5%, same as the oxwm keybinds */
 
 enum { SINK, SOURCE, APP, NKIND };
@@ -245,10 +245,10 @@ static void audio_draw(cairo_t *cr, PangoLayout *l, int x, int y, int w, int h)
 	int name_w = w - gut - BAR_W - pct - PAD;
 	int r = 0;
 	for (int k = 0; k < NKIND; k++) {
-		ui_text(cr, l, x, y + 2, 0, COL_FG2, heads[k]);
+		ui_text(cr, l, x, y + 2 * PX, 0, COL_FG2, heads[k]);
 		y += LINE;
 		if (!lists[k].n) {
-			ui_text(cr, l, x + gut, y + 2, 0, COL_FG3, "none");
+			ui_text(cr, l, x + gut, y + 2 * PX, 0, COL_FG3, "none");
 			y += LINE;
 		}
 		const char *def = k == SINK ? def_sink : k == SOURCE ? def_source : NULL;
@@ -259,13 +259,13 @@ static void audio_draw(cairo_t *cr, PangoLayout *l, int x, int y, int w, int h)
 				ui_rect(cr, x - PAD / 2, y, w + PAD, LINE, COL_BG4);
 			int is_def = def && !strcmp(def, it->name);
 			if (is_def)
-				ui_text(cr, l, x, y + 2, 0, COL_IRIS, "*");
-			ui_text(cr, l, x + gut, y + 2, name_w, is_def ? COL_FG0 : COL_FG1, it->desc);
+				ui_text(cr, l, x, y + 2 * PX, 0, COL_IRIS, "*");
+			ui_text(cr, l, x + gut, y + 2 * PX, name_w, is_def ? COL_FG0 : COL_FG1, it->desc);
 
 			int p = (int)((pa_cvolume_avg(&it->vol) * 100ull + PA_VOLUME_NORM / 2) / PA_VOLUME_NORM);
-			int bx = x + gut + name_w + PAD, by = y + LINE / 2 - 2;
-			ui_rect(cr, bx, by, BAR_W, 4, COL_BG3);
-			ui_rect(cr, bx, by, BAR_W * (p > 100 ? 100 : p) / 100, 4,
+			int bx = x + gut + name_w + PAD, by = y + LINE / 2 - 2 * PX;
+			ui_rect(cr, bx, by, BAR_W, 4 * PX, COL_BG3);
+			ui_rect(cr, bx, by, BAR_W * (p > 100 ? 100 : p) / 100, 4 * PX,
 				it->mute ? COL_FG3 : COL_IRIS);
 
 			char buf[16];
@@ -273,7 +273,7 @@ static void audio_draw(cairo_t *cr, PangoLayout *l, int x, int y, int w, int h)
 				snprintf(buf, sizeof buf, "%4s", "mute");
 			else
 				snprintf(buf, sizeof buf, "%3d%%", p);
-			ui_text(cr, l, x + w - 4 * CHAR_W, y + 2, 0, it->mute ? COL_FG3 : COL_FG0, buf);
+			ui_text(cr, l, x + w - 4 * CHAR_W, y + 2 * PX, 0, it->mute ? COL_FG3 : COL_FG0, buf);
 			y += LINE;
 		}
 		y += LINE / 2;

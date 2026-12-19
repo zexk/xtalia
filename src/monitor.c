@@ -8,7 +8,7 @@
 #include "xtalia.h"
 
 #define HIST 60
-#define BAR_W 120
+#define BAR_W (120 * PX)
 #define MAXT 6
 
 enum { S_CPU, S_RAM, S_GPU, S_RX, S_TX, NSERIES };
@@ -222,27 +222,27 @@ static void bar(cairo_t *cr, int x, int y, double pct)
 		pct = 0;
 	if (pct > 100)
 		pct = 100;
-	ui_rect(cr, x, y + LINE / 2 - 2, BAR_W, 4, COL_BG3);
-	ui_rect(cr, x, y + LINE / 2 - 2, (int)(BAR_W * pct / 100), 4,
+	ui_rect(cr, x, y + LINE / 2 - 2 * PX, BAR_W, 4 * PX, COL_BG3);
+	ui_rect(cr, x, y + LINE / 2 - 2 * PX, (int)(BAR_W * pct / 100), 4 * PX,
 		pct >= 90 ? COL_WARN : COL_IRIS);
 }
 
 /* Oldest sample on the left. max <= 0 scales to the series' own peak. */
 static void graph(cairo_t *cr, int x, int y, int w, int s, double max, unsigned col)
 {
-	int bw = w / HIST, gh = LINE - 4;
+	int bw = w / HIST, gh = LINE - 4 * PX;
 	if (max <= 0)
 		for (int i = 0; i < HIST; i++)
 			if (hist[s][i] > max)
 				max = hist[s][i];
-	ui_rect(cr, x, y + 2, bw * HIST, gh, COL_BG2);
+	ui_rect(cr, x, y + 2 * PX, bw * HIST, gh, COL_BG2);
 	if (max <= 0)
 		return;
 	for (int i = 0; i < HIST; i++) {
 		double v = hist[s][(head + 1 + i) % HIST];
 		int bh = (int)(gh * (v > max ? 1 : v / max) + 0.5);
 		if (bh)
-			ui_rect(cr, x + i * bw, y + 2 + gh - bh, bw - 1, bh, col);
+			ui_rect(cr, x + i * bw, y + 2 * PX + gh - bh, bw - PX, bh, col);
 	}
 }
 
@@ -253,10 +253,10 @@ static void monitor_draw(cairo_t *cr, PangoLayout *l, int x, int y, int w, int h
 	int val_x = x + 7 * CHAR_W, bar_x = val_x + 18 * CHAR_W, gr_x = bar_x + BAR_W + 2 * PAD;
 	int gr_w = x + w - gr_x;
 
-#define ROW(label) ui_text(cr, l, x, y + 2, 0, COL_FG2, label)
+#define ROW(label) ui_text(cr, l, x, y + 2 * PX, 0, COL_FG2, label)
 	ROW("cpu");
 	snprintf(buf, sizeof buf, "%3.0f%%", hist[S_CPU][head]);
-	ui_text(cr, l, val_x, y + 2, 0, COL_FG0, buf);
+	ui_text(cr, l, val_x, y + 2 * PX, 0, COL_FG0, buf);
 	bar(cr, bar_x, y, hist[S_CPU][head]);
 	graph(cr, gr_x, y, gr_w, S_CPU, 100, COL_IRIS);
 	y += LINE;
@@ -265,7 +265,7 @@ static void monitor_draw(cairo_t *cr, PangoLayout *l, int x, int y, int w, int h
 	human(a, sizeof a, ram_used);
 	human(b, sizeof b, ram_total);
 	snprintf(buf, sizeof buf, "%s / %s", a, b);
-	ui_text(cr, l, val_x, y + 2, 0, COL_FG0, buf);
+	ui_text(cr, l, val_x, y + 2 * PX, 0, COL_FG0, buf);
 	bar(cr, bar_x, y, hist[S_RAM][head]);
 	graph(cr, gr_x, y, gr_w, S_RAM, 100, COL_IRIS);
 	y += LINE;
@@ -274,7 +274,7 @@ static void monitor_draw(cairo_t *cr, PangoLayout *l, int x, int y, int w, int h
 	human(a, sizeof a, swap_used);
 	human(b, sizeof b, swap_total);
 	snprintf(buf, sizeof buf, "%s / %s", a, b);
-	ui_text(cr, l, val_x, y + 2, 0, swap_total ? COL_FG0 : COL_FG3, swap_total ? buf : "none");
+	ui_text(cr, l, val_x, y + 2 * PX, 0, swap_total ? COL_FG0 : COL_FG3, swap_total ? buf : "none");
 	if (swap_total)
 		bar(cr, bar_x, y, 100 * swap_used / swap_total);
 	y += LINE;
@@ -282,7 +282,7 @@ static void monitor_draw(cairo_t *cr, PangoLayout *l, int x, int y, int w, int h
 	if (have_gpu) {
 		ROW("gpu");
 		snprintf(buf, sizeof buf, "%3.0f%%", hist[S_GPU][head]);
-		ui_text(cr, l, val_x, y + 2, 0, COL_FG0, buf);
+		ui_text(cr, l, val_x, y + 2 * PX, 0, COL_FG0, buf);
 		bar(cr, bar_x, y, hist[S_GPU][head]);
 		graph(cr, gr_x, y, gr_w, S_GPU, 100, COL_IRIS);
 		y += LINE;
@@ -290,7 +290,7 @@ static void monitor_draw(cairo_t *cr, PangoLayout *l, int x, int y, int w, int h
 		human(a, sizeof a, vram_used);
 		human(b, sizeof b, vram_total);
 		snprintf(buf, sizeof buf, "%s / %s", a, b);
-		ui_text(cr, l, val_x, y + 2, 0, COL_FG0, buf);
+		ui_text(cr, l, val_x, y + 2 * PX, 0, COL_FG0, buf);
 		if (vram_total)
 			bar(cr, bar_x, y, 100 * vram_used / vram_total);
 		y += LINE;
@@ -300,7 +300,7 @@ static void monitor_draw(cairo_t *cr, PangoLayout *l, int x, int y, int w, int h
 	human(a, sizeof a, disk_used);
 	human(b, sizeof b, disk_total);
 	snprintf(buf, sizeof buf, "%s / %s", a, b);
-	ui_text(cr, l, val_x, y + 2, 0, COL_FG0, buf);
+	ui_text(cr, l, val_x, y + 2 * PX, 0, COL_FG0, buf);
 	if (disk_total)
 		bar(cr, bar_x, y, 100 * disk_used / disk_total);
 	y += LINE + LINE / 2;
@@ -308,13 +308,13 @@ static void monitor_draw(cairo_t *cr, PangoLayout *l, int x, int y, int w, int h
 	ROW("down");
 	human(a, sizeof a, hist[S_RX][head]);
 	snprintf(buf, sizeof buf, "%s/s", a);
-	ui_text(cr, l, val_x, y + 2, 0, COL_FG0, buf);
+	ui_text(cr, l, val_x, y + 2 * PX, 0, COL_FG0, buf);
 	graph(cr, bar_x, y, x + w - bar_x, S_RX, 0, COL_IRIS);
 	y += LINE;
 	ROW("up");
 	human(a, sizeof a, hist[S_TX][head]);
 	snprintf(buf, sizeof buf, "%s/s", a);
-	ui_text(cr, l, val_x, y + 2, 0, COL_FG0, buf);
+	ui_text(cr, l, val_x, y + 2 * PX, 0, COL_FG0, buf);
 	graph(cr, bar_x, y, x + w - bar_x, S_TX, 0, COL_MAUVE);
 	y += LINE + LINE / 2;
 
@@ -322,10 +322,10 @@ static void monitor_draw(cairo_t *cr, PangoLayout *l, int x, int y, int w, int h
 	int tx = val_x;
 	for (int i = 0; i < ntemps; i++) {
 		snprintf(buf, sizeof buf, "%.15s %d°", temps[i].label, temps[i].c);
-		tx += ui_text(cr, l, tx, y + 2, 0, temps[i].c >= 85 ? COL_WARN : COL_FG0, buf) + 3 * CHAR_W;
+		tx += ui_text(cr, l, tx, y + 2 * PX, 0, temps[i].c >= 85 ? COL_WARN : COL_FG0, buf) + 3 * CHAR_W;
 	}
 	if (!ntemps)
-		ui_text(cr, l, val_x, y + 2, 0, COL_FG3, "no sensors");
+		ui_text(cr, l, val_x, y + 2 * PX, 0, COL_FG3, "no sensors");
 #undef ROW
 }
 

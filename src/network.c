@@ -13,7 +13,7 @@
 #define PROPS "org.freedesktop.DBus.Properties"
 #define MAXN 64
 #define MAXV 16
-#define BAR_W 80
+#define BAR_W (80 * PX)
 
 /* NM80211ApFlags and NM80211ApSecurityFlags */
 #define AP_PRIVACY 0x1
@@ -473,7 +473,7 @@ static void network_draw(cairo_t *cr, PangoLayout *l, int x, int y, int w, int h
 	if (sel >= nrows())
 		sel = nrows() - 1;
 	if (!bus) {
-		ui_text(cr, l, x, y + 2, w, COL_ERROR, st.msg);
+		ui_text(cr, l, x, y + 2 * PX, w, COL_ERROR, st.msg);
 		return;
 	}
 
@@ -481,25 +481,25 @@ static void network_draw(cairo_t *cr, PangoLayout *l, int x, int y, int w, int h
 	row_y[0] = y;
 	if (sel == 0)
 		ui_rect(cr, x - PAD / 2, y, w + PAD, LINE, COL_BG4);
-	ui_text(cr, l, x, y + 2, 0, COL_FG2, "wifi");
-	ui_text(cr, l, x + lab, y + 2, 0, wifi_on ? COL_IRIS : COL_FG3, wifi_on ? "on" : "off");
+	ui_text(cr, l, x, y + 2 * PX, 0, COL_FG2, "wifi");
+	ui_text(cr, l, x + lab, y + 2 * PX, 0, wifi_on ? COL_IRIS : COL_FG3, wifi_on ? "on" : "off");
 	y += LINE;
 
 	char buf[256];
 	snprintf(buf, sizeof buf, "%s%s%s%s%s", state_name(dev_state), cur_ssid[0] ? "  " : "",
 		 cur_ssid, ip[0] ? "  " : "", ip);
-	ui_text(cr, l, x, y + 2, 0, COL_FG2, "status");
-	ui_text(cr, l, x + lab, y + 2, w - lab, dev_state == 100 ? COL_FG0 : COL_FG1, buf);
+	ui_text(cr, l, x, y + 2 * PX, 0, COL_FG2, "status");
+	ui_text(cr, l, x + lab, y + 2 * PX, w - lab, dev_state == 100 ? COL_FG0 : COL_FG1, buf);
 	y += LINE + LINE / 2;
 
 	/* networks get whatever space the fixed rows leave */
 	int vis = (bottom - y - LINE * (2 + (nvpns ? nvpns : 1)) - LINE / 2) / LINE;
 	vis = ui_follow(&scroll, sel - 1, nnets, vis);
 
-	ui_text(cr, l, x, y + 2, 0, COL_FG2, "networks");
+	ui_text(cr, l, x, y + 2 * PX, 0, COL_FG2, "networks");
 	y += LINE;
 	if (!nnets) {
-		ui_text(cr, l, x + 2 * CHAR_W, y + 2, 0, COL_FG3, wifi_on ? "none found" : "wifi is off");
+		ui_text(cr, l, x + 2 * CHAR_W, y + 2 * PX, 0, COL_FG3, wifi_on ? "none found" : "wifi is off");
 		y += LINE;
 	}
 	int pct_x = x + w - 4 * CHAR_W, bar_x = pct_x - PAD - BAR_W;
@@ -510,31 +510,31 @@ static void network_draw(cairo_t *cr, PangoLayout *l, int x, int y, int w, int h
 		if (sel == 1 + i)
 			ui_rect(cr, x - PAD / 2, y, w + PAD, LINE, COL_BG4);
 		if (n->active)
-			ui_text(cr, l, x, y + 2, 0, COL_IRIS, "*");
-		ui_text(cr, l, x + 2 * CHAR_W, y + 2, saved_x - x - 2 * CHAR_W - PAD,
+			ui_text(cr, l, x, y + 2 * PX, 0, COL_IRIS, "*");
+		ui_text(cr, l, x + 2 * CHAR_W, y + 2 * PX, saved_x - x - 2 * CHAR_W - PAD,
 			n->active ? COL_FG0 : COL_FG1, n->ssid);
 		if (n->conn[0])
-			ui_text(cr, l, saved_x, y + 2, 0, COL_FG2, "saved");
-		ui_text(cr, l, sec_x, y + 2, 0, COL_FG2, sec_name(n));
-		ui_rect(cr, bar_x, y + LINE / 2 - 2, BAR_W, 4, COL_BG3);
-		ui_rect(cr, bar_x, y + LINE / 2 - 2, BAR_W * n->strength / 100, 4, COL_IRIS);
+			ui_text(cr, l, saved_x, y + 2 * PX, 0, COL_FG2, "saved");
+		ui_text(cr, l, sec_x, y + 2 * PX, 0, COL_FG2, sec_name(n));
+		ui_rect(cr, bar_x, y + LINE / 2 - 2 * PX, BAR_W, 4 * PX, COL_BG3);
+		ui_rect(cr, bar_x, y + LINE / 2 - 2 * PX, BAR_W * n->strength / 100, 4 * PX, COL_IRIS);
 		snprintf(buf, sizeof buf, "%3d%%", n->strength);
-		ui_text(cr, l, pct_x, y + 2, 0, COL_FG0, buf);
+		ui_text(cr, l, pct_x, y + 2 * PX, 0, COL_FG0, buf);
 		y += LINE;
 	}
 	y += LINE / 2;
 
-	ui_text(cr, l, x, y + 2, 0, COL_FG2, "vpn");
+	ui_text(cr, l, x, y + 2 * PX, 0, COL_FG2, "vpn");
 	y += LINE;
 	if (!nvpns)
-		ui_text(cr, l, x + 2 * CHAR_W, y + 2, 0, COL_FG3, "none");
+		ui_text(cr, l, x + 2 * CHAR_W, y + 2 * PX, 0, COL_FG3, "none");
 	for (int i = 0; i < nvpns; i++) {
 		struct vpn *v = &vpns[i];
 		row_y[1 + nnets + i] = y;
 		if (sel == 1 + nnets + i)
 			ui_rect(cr, x - PAD / 2, y, w + PAD, LINE, COL_BG4);
-		ui_text(cr, l, x + 2 * CHAR_W, y + 2, pct_x - x - 2 * CHAR_W - PAD, COL_FG1, v->name);
-		ui_text(cr, l, pct_x, y + 2, 0, v->active[0] ? COL_IRIS : COL_FG3, v->active[0] ? " on" : "off");
+		ui_text(cr, l, x + 2 * CHAR_W, y + 2 * PX, pct_x - x - 2 * CHAR_W - PAD, COL_FG1, v->name);
+		ui_text(cr, l, pct_x, y + 2 * PX, 0, v->active[0] ? COL_IRIS : COL_FG3, v->active[0] ? " on" : "off");
 		y += LINE;
 	}
 
@@ -543,9 +543,9 @@ static void network_draw(cairo_t *cr, PangoLayout *l, int x, int y, int w, int h
 		memset(stars, '*', pwlen);
 		stars[pwlen] = '\0';
 		snprintf(buf, sizeof buf, "password for %s: %s_", prompt_net.ssid, stars);
-		ui_text(cr, l, x, bottom + 2, w, COL_IRIS, buf);
+		ui_text(cr, l, x, bottom + 2 * PX, w, COL_IRIS, buf);
 	} else if (st.msg[0]) {
-		ui_text(cr, l, x, bottom + 2, w, st.col, st.msg);
+		ui_text(cr, l, x, bottom + 2 * PX, w, st.col, st.msg);
 	}
 }
 

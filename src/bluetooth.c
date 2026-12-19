@@ -413,7 +413,7 @@ static void bluetooth_draw(cairo_t *cr, PangoLayout *l, int x, int y, int w, int
 	if (sel > ndevs)
 		sel = ndevs;
 	if (!bus || !adapter[0]) {
-		ui_text(cr, l, x, y + 2, w, COL_ERROR, st.msg[0] ? st.msg : "no bluetooth adapter");
+		ui_text(cr, l, x, y + 2 * PX, w, COL_ERROR, st.msg[0] ? st.msg : "no bluetooth adapter");
 		return;
 	}
 
@@ -421,19 +421,19 @@ static void bluetooth_draw(cairo_t *cr, PangoLayout *l, int x, int y, int w, int
 	row_y[0] = y;
 	if (sel == 0)
 		ui_rect(cr, x - PAD / 2, y, w + PAD, LINE, COL_BG4);
-	ui_text(cr, l, x, y + 2, 0, COL_FG2, "bluetooth");
-	ui_text(cr, l, x + lab, y + 2, 0, powered ? COL_IRIS : COL_FG3, powered ? "on" : "off");
+	ui_text(cr, l, x, y + 2 * PX, 0, COL_FG2, "bluetooth");
+	ui_text(cr, l, x + lab, y + 2 * PX, 0, powered ? COL_IRIS : COL_FG3, powered ? "on" : "off");
 	if (discovering)
-		ui_text(cr, l, x + lab + 4 * CHAR_W, y + 2, 0, COL_FG2, "scanning");
+		ui_text(cr, l, x + lab + 4 * CHAR_W, y + 2 * PX, 0, COL_FG2, "scanning");
 	y += LINE + LINE / 2;
 
 	int vis = (bottom - y - LINE - LINE / 2) / LINE;
 	vis = ui_follow(&scroll, sel - 1, ndevs, vis);
 
-	ui_text(cr, l, x, y + 2, 0, COL_FG2, "devices");
+	ui_text(cr, l, x, y + 2 * PX, 0, COL_FG2, "devices");
 	y += LINE;
 	if (!ndevs)
-		ui_text(cr, l, x + 2 * CHAR_W, y + 2, 0, COL_FG3, powered ? "none" : "bluetooth is off");
+		ui_text(cr, l, x + 2 * CHAR_W, y + 2 * PX, 0, COL_FG3, powered ? "none" : "bluetooth is off");
 
 	int bat_x = x + w - 4 * CHAR_W, state_x = bat_x - PAD - 9 * CHAR_W;
 	for (int i = scroll; i < ndevs && i < scroll + vis; i++) {
@@ -442,15 +442,15 @@ static void bluetooth_draw(cairo_t *cr, PangoLayout *l, int x, int y, int w, int
 		if (sel == 1 + i)
 			ui_rect(cr, x - PAD / 2, y, w + PAD, LINE, COL_BG4);
 		if (v->connected)
-			ui_text(cr, l, x, y + 2, 0, COL_IRIS, "*");
-		ui_text(cr, l, x + 2 * CHAR_W, y + 2, state_x - x - 2 * CHAR_W - PAD,
+			ui_text(cr, l, x, y + 2 * PX, 0, COL_IRIS, "*");
+		ui_text(cr, l, x + 2 * CHAR_W, y + 2 * PX, state_x - x - 2 * CHAR_W - PAD,
 			v->connected ? COL_FG0 : v->paired ? COL_FG1 : COL_FG2, v->name);
-		ui_text(cr, l, state_x, y + 2, 0, COL_FG2,
+		ui_text(cr, l, state_x, y + 2 * PX, 0, COL_FG2,
 			v->connected ? "connected" : v->paired ? "paired" : "");
 		if (v->battery >= 0) {
 			char buf[16];
 			snprintf(buf, sizeof buf, "%3d%%", v->battery);
-			ui_text(cr, l, bat_x, y + 2, 0, v->battery <= 15 ? COL_WARN : COL_FG0, buf);
+			ui_text(cr, l, bat_x, y + 2 * PX, 0, v->battery <= 15 ? COL_WARN : COL_FG0, buf);
 		}
 		y += LINE;
 	}
@@ -458,9 +458,9 @@ static void bluetooth_draw(cairo_t *cr, PangoLayout *l, int x, int y, int w, int
 	if (ask) {
 		char buf[256];
 		snprintf(buf, sizeof buf, "%s%s%s", ask_text, entry, ask == ASK_YESNO ? "" : "_");
-		ui_text(cr, l, x, bottom + 2, w, COL_IRIS, buf);
+		ui_text(cr, l, x, bottom + 2 * PX, w, COL_IRIS, buf);
 	} else if (st.msg[0]) {
-		ui_text(cr, l, x, bottom + 2, w, st.col, st.msg);
+		ui_text(cr, l, x, bottom + 2 * PX, w, st.col, st.msg);
 	}
 }
 

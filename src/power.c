@@ -78,24 +78,24 @@ static void power_draw(cairo_t *cr, PangoLayout *l, int x, int y, int w, int h)
 {
 	int bottom = y + h - LINE;
 	if (!bus) {
-		ui_text(cr, l, x, y + 2, w, COL_ERROR, st.msg);
+		ui_text(cr, l, x, y + 2 * PX, w, COL_ERROR, st.msg);
 		return;
 	}
 	for (int i = 0; i < NACT; i++) {
 		row_y[i] = y;
 		if (sel == i)
 			ui_rect(cr, x - PAD / 2, y, w + PAD, LINE, COL_BG4);
-		ui_text(cr, l, x + 2 * CHAR_W, y + 2, 0, allowed[i] ? COL_FG0 : COL_FG3, acts[i].name);
+		ui_text(cr, l, x + 2 * CHAR_W, y + 2 * PX, 0, allowed[i] ? COL_FG0 : COL_FG3, acts[i].name);
 		if (!allowed[i])
-			ui_text(cr, l, x + 12 * CHAR_W, y + 2, 0, COL_FG3, "not available");
+			ui_text(cr, l, x + 12 * CHAR_W, y + 2 * PX, 0, COL_FG3, "not available");
 		y += LINE;
 	}
 	if (asking) {
 		char buf[64];
 		snprintf(buf, sizeof buf, "%s?  y/n", acts[sel].name);
-		ui_text(cr, l, x, bottom + 2, w, COL_IRIS, buf);
+		ui_text(cr, l, x, bottom + 2 * PX, w, COL_IRIS, buf);
 	} else if (st.msg[0]) {
-		ui_text(cr, l, x, bottom + 2, w, st.col, st.msg);
+		ui_text(cr, l, x, bottom + 2 * PX, w, st.col, st.msg);
 	}
 }
 

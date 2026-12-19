@@ -9,7 +9,7 @@
 #include "xtalia.h"
 
 #define CELL_W (4 * CHAR_W)
-#define CELL_H (LINE + 4)
+#define CELL_H (LINE + 4 * PX)
 #define UPCOMING_DAYS 60
 #define MAX_UPCOMING 10
 
@@ -237,8 +237,8 @@ static void calendar_draw(cairo_t *cr, PangoLayout *l, int x, int y, int w, int 
 	char buf[160];
 
 	snprintf(buf, sizeof buf, "%s %d", months[sm - 1], sy);
-	ui_text(cr, l, x, y + 2, 0, COL_FG0, buf);
-	ui_text(cr, l, x, y + LINE + 2, 0, COL_FG2, " mo  tu  we  th  fr  sa  su");
+	ui_text(cr, l, x, y + 2 * PX, 0, COL_FG0, buf);
+	ui_text(cr, l, x, y + LINE + 2 * PX, 0, COL_FG2, " mo  tu  we  th  fr  sa  su");
 	grid_x = x;
 	grid_y = y + 2 * LINE;
 
@@ -250,13 +250,13 @@ static void calendar_draw(cairo_t *cr, PangoLayout *l, int x, int y, int w, int 
 		int cx = grid_x + (i % 7) * CELL_W, cy = grid_y + (i / 7) * CELL_H;
 		unsigned col = dm != sm ? COL_FG3 : day == today ? COL_IRIS : COL_FG1;
 		if (day == sel) {
-			ui_rect(cr, cx, cy, CELL_W - 4, CELL_H - 2, COL_IRIS);
+			ui_rect(cr, cx, cy, CELL_W - 4 * PX, CELL_H - 2 * PX, COL_IRIS);
 			col = COL_BG0;
 		}
 		snprintf(buf, sizeof buf, "%3d", dd);
-		ui_text(cr, l, cx, cy + 2, 0, col, buf);
+		ui_text(cr, l, cx, cy + 2 * PX, 0, col, buf);
 		if (has_events(day))
-			ui_rect(cr, cx + CHAR_W, cy + CELL_H - 5, 2 * CHAR_W, 2,
+			ui_rect(cr, cx + CHAR_W, cy + CELL_H - 5 * PX, 2 * CHAR_W, 2 * PX,
 				day == sel ? COL_BG0 : COL_MAUVE);
 	}
 
@@ -266,12 +266,12 @@ static void calendar_draw(cairo_t *cr, PangoLayout *l, int x, int y, int w, int 
 	static const char *wd[] = {"monday", "tuesday", "wednesday", "thursday", "friday",
 				   "saturday", "sunday"};
 	snprintf(buf, sizeof buf, "%s %04d-%02d-%02d", wd[weekday(sel)], sy, sm, sd);
-	ui_text(cr, l, rx, ry + 2, 0, COL_FG0, buf);
+	ui_text(cr, l, rx, ry + 2 * PX, 0, COL_FG0, buf);
 	ry += LINE;
 
 	if (!cals->len) {
 		snprintf(buf, sizeof buf, "no .ics files in %s", dir);
-		ui_text(cr, l, rx, ry + 2, rw, COL_FG3, buf);
+		ui_text(cr, l, rx, ry + 2 * PX, rw, COL_FG3, buf);
 		return;
 	}
 	int n = 0, half = y + h / 2;
@@ -279,18 +279,18 @@ static void calendar_draw(cairo_t *cr, PangoLayout *l, int x, int y, int w, int 
 		struct occ *o = &g_array_index(occs, struct occ, i);
 		if (o->day != sel)
 			continue;
-		ui_text(cr, l, rx, ry + 2, 0, COL_FG2, o->allday ? "all day" : o->hm);
-		ui_text(cr, l, rx + 8 * CHAR_W, ry + 2, rw - 8 * CHAR_W, COL_FG1, o->summary);
+		ui_text(cr, l, rx, ry + 2 * PX, 0, COL_FG2, o->allday ? "all day" : o->hm);
+		ui_text(cr, l, rx + 8 * CHAR_W, ry + 2 * PX, rw - 8 * CHAR_W, COL_FG1, o->summary);
 		ry += LINE;
 		n++;
 	}
 	if (!n) {
-		ui_text(cr, l, rx, ry + 2, 0, COL_FG3, "nothing");
+		ui_text(cr, l, rx, ry + 2 * PX, 0, COL_FG3, "nothing");
 		ry += LINE;
 	}
 
 	ry += LINE;
-	ui_text(cr, l, rx, ry + 2, 0, COL_FG2, "upcoming");
+	ui_text(cr, l, rx, ry + 2 * PX, 0, COL_FG2, "upcoming");
 	ry += LINE;
 	time_t now = time(NULL);
 	n = 0;
@@ -301,14 +301,14 @@ static void calendar_draw(cairo_t *cr, PangoLayout *l, int x, int y, int w, int 
 		int oy, om, od;
 		civil_from_days(o->day, &oy, &om, &od);
 		snprintf(buf, sizeof buf, "%02d-%02d", om, od);
-		ui_text(cr, l, rx, ry + 2, 0, o->day == today ? COL_IRIS : COL_FG2, buf);
-		ui_text(cr, l, rx + 6 * CHAR_W, ry + 2, 0, COL_FG2, o->allday ? "all day" : o->hm);
-		ui_text(cr, l, rx + 14 * CHAR_W, ry + 2, rw - 14 * CHAR_W, COL_FG1, o->summary);
+		ui_text(cr, l, rx, ry + 2 * PX, 0, o->day == today ? COL_IRIS : COL_FG2, buf);
+		ui_text(cr, l, rx + 6 * CHAR_W, ry + 2 * PX, 0, COL_FG2, o->allday ? "all day" : o->hm);
+		ui_text(cr, l, rx + 14 * CHAR_W, ry + 2 * PX, rw - 14 * CHAR_W, COL_FG1, o->summary);
 		ry += LINE;
 		n++;
 	}
 	if (!n)
-		ui_text(cr, l, rx, ry + 2, 0, COL_FG3, "nothing in the next 60 days");
+		ui_text(cr, l, rx, ry + 2 * PX, 0, COL_FG3, "nothing in the next 60 days");
 }
 
 static void add_months(int delta)

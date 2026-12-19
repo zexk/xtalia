@@ -140,8 +140,8 @@ static void system_draw(cairo_t *cr, PangoLayout *l, int x, int y, int w, int h)
 
 #define ROW(label, col, value)                                          \
 	do {                                                            \
-		ui_text(cr, l, x, y + 2, 0, COL_FG2, label);             \
-		ui_text(cr, l, vx, y + 2, vw, col, value);               \
+		ui_text(cr, l, x, y + 2 * PX, 0, COL_FG2, label);             \
+		ui_text(cr, l, vx, y + 2 * PX, vw, col, value);               \
 		y += LINE;                                               \
 	} while (0)
 
