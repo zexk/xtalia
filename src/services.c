@@ -238,7 +238,7 @@ static void check_sites(void)
 		if (s->busy)
 			continue;
 		char url[256];
-		snprintf(url, sizeof url, "https://%s/", s->host);
+		snprintf(url, sizeof url, "https://%s%s", s->host, strchr(s->host, '/') ? "" : "/");
 		GError *e = NULL;
 		GSubprocess *p = g_subprocess_new(G_SUBPROCESS_FLAGS_STDOUT_PIPE | G_SUBPROCESS_FLAGS_STDERR_PIPE,
 						  &e, CURL, "-sS", "-o", "/dev/null", "-m", "5", "-w",

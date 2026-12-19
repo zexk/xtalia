@@ -49,10 +49,10 @@
               "pipewire-pulse.service"
               "dunst.service"
             ],
-            # services tab: hosts checked over https
+            # services tab: host[/path] checked over https
             sites ? [
               "example.org"
-              "docs.example.org"
+              "docs.example.org/guide/" # no index at /
               "wiki.example.org"
               "status.example.org"
             ],
