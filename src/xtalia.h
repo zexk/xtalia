@@ -22,7 +22,7 @@ struct tab {
 };
 
 extern const struct tab audio_tab, music_tab, network_tab, bluetooth_tab, calendar_tab,
-	notifications_tab, power_tab, monitor_tab, services_tab, system_tab;
+	notifications_tab, power_tab, monitor_tab, services_tab, ports_tab, system_tab;
 
 /* Brings a tab to the front, e.g. when a pairing request needs an answer. */
 void ui_show(const struct tab *t);

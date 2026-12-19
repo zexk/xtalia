@@ -36,6 +36,7 @@ text, like dmenu.
 | power | lock, logout, suspend, reboot, poweroff, with confirm | logind over D-Bus, `loginctl lock-session` |
 | monitor | cpu, ram, amdgpu, temperatures, disk, network, short history graphs | `/proc`, `/sys`, hwmon |
 | services | watched units with state, other failed units, timers with next and last run, https reachability of own sites; restart, start and stop with confirm | systemd over D-Bus (system and user), `curl` |
+| ports | every listening socket with its owner, and whether it is local, firewalled or open to the network | `/proc/net`, `/proc/*/fd`, the NixOS firewall script |
 | system | distro, kernel, uptime, host, NixOS generation, flake rev | `/etc/os-release`, `/run/current-system` |
 
 ## Not now
