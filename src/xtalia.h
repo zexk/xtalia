@@ -20,10 +20,12 @@ struct tab {
 };
 
 extern const struct tab audio_tab, network_tab, bluetooth_tab, calendar_tab,
-	notifications_tab;
+	notifications_tab, power_tab;
 
 /* Brings a tab to the front, e.g. when a pairing request needs an answer. */
 void ui_show(const struct tab *t);
+/* Lets go of the keyboard and hides the window now, then quits the loop. */
+void ui_close(void);
 
 /* One-line message at the bottom of a tab. */
 struct status {

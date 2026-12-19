@@ -22,7 +22,6 @@
 #define TAB_H (FONT_PX + PAD)
 
 #define STUB(n) static const struct tab n##_tab = {.name = #n}
-STUB(power);
 STUB(monitor);
 STUB(system);
 
@@ -196,6 +195,14 @@ void ui_show(const struct tab *t)
 		if (tabs[i] == t)
 			cur = i;
 	redraw();
+}
+
+void ui_close(void)
+{
+	XUngrabKeyboard(dpy, CurrentTime);
+	XUnmapWindow(dpy, win);
+	XSync(dpy, False);
+	g_main_loop_quit(loop);
 }
 
 void status_set(struct status *st, unsigned col, const char *fmt, ...)
