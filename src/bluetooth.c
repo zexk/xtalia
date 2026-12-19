@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <glob.h>
 
 #include <X11/keysym.h>
 
@@ -51,6 +52,30 @@ static int by_rank(const void *a, const void *b)
 	return y->rssi - x->rssi;
 }
 
+/*
+ * HID drivers (hid-playstation, hid-nintendo, ...) report battery through
+ * power_supply with the MAC in the name, not through BlueZ Battery1.
+ * ponytail: read on BlueZ signals only, so it can lag while the tab sits open.
+ */
+static int hid_battery(const char *addr)
+{
+	char *mac = g_ascii_strdown(addr, -1);
+	char *pat = g_strdup_printf("/sys/class/power_supply/*%s*/capacity", mac);
+	int pct = -1;
+	glob_t g;
+	if (glob(pat, 0, NULL, &g) == 0) {
+		FILE *f = fopen(g.gl_pathv[0], "r");
+		if (f && fscanf(f, "%d", &pct) != 1)
+			pct = -1;
+		if (f)
+			fclose(f);
+		globfree(&g);
+	}
+	g_free(pat);
+	g_free(mac);
+	return pct;
+}
+
 static void read_device(const char *path, GVariant *ifaces)
 {
 	GVariant *d = g_variant_lookup_value(ifaces, DEVICE1, G_VARIANT_TYPE_VARDICT);
@@ -83,6 +108,9 @@ static void read_device(const char *path, GVariant *ifaces)
 			v->battery = pct;
 		if (b)
 			g_variant_unref(b);
+		const char *addr;
+		if (v->battery < 0 && connected && g_variant_lookup(d, "Address", "&s", &addr))
+			v->battery = hid_battery(addr);
 	}
 	g_variant_unref(d);
 }
