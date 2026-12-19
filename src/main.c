@@ -22,7 +22,6 @@
 #define TAB_H (FONT_PX + PAD)
 
 #define STUB(n) static const struct tab n##_tab = {.name = #n}
-STUB(monitor);
 STUB(system);
 
 static const struct tab *tabs[] = {
@@ -195,6 +194,11 @@ void ui_show(const struct tab *t)
 		if (tabs[i] == t)
 			cur = i;
 	redraw();
+}
+
+const struct tab *ui_current(void)
+{
+	return tabs[cur];
 }
 
 void ui_close(void)
