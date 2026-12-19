@@ -21,9 +21,6 @@
 #define BORDER 3 /* dunst frame_width, oxwm border width */
 #define TAB_H (FONT_PX + PAD)
 
-#define STUB(n) static const struct tab n##_tab = {.name = #n}
-STUB(system);
-
 static const struct tab *tabs[] = {
 	&audio_tab, &network_tab, &bluetooth_tab, &calendar_tab,
 	&notifications_tab, &power_tab, &monitor_tab, &system_tab,
@@ -161,10 +158,7 @@ static void draw(void)
 
 	int bx = BORDER + PAD, by = BORDER + TAB_H + PAD;
 	int bw = WIN_W - 2 * (BORDER + PAD), bh = WIN_H - by - BORDER - PAD;
-	if (tabs[cur]->draw)
-		tabs[cur]->draw(cr, l, bx, by, bw, bh);
-	else
-		ui_text(cr, l, bx, by, 0, COL_FG2, "not implemented");
+	tabs[cur]->draw(cr, l, bx, by, bw, bh);
 
 	g_object_unref(l);
 	cairo_pop_group_to_source(cr);
