@@ -311,6 +311,13 @@ static void refresh(void)
 	actives = g_variant_lookup_value(d, "ActiveConnections", G_VARIANT_TYPE("ao"));
 	g_variant_unref(d);
 
+	/* the list re-sorts and resizes, so keep the selection on the same item */
+	char keep_net[64] = "", keep_vpn[128] = "";
+	if (sel >= 1 && sel <= nnets)
+		snprintf(keep_net, sizeof keep_net, "%s", nets[sel - 1].ssid);
+	else if (sel > nnets && sel - 1 - nnets < nvpns)
+		snprintf(keep_vpn, sizeof keep_vpn, "%s", vpns[sel - 1 - nnets].conn);
+
 	const char *active_ap = "/";
 	char ap_buf[128] = "/", cfg[128] = "/";
 	dev_state = 0;
@@ -342,6 +349,13 @@ static void refresh(void)
 	qsort(nets, nnets, sizeof *nets, by_rank);
 	if (nnets && nets[0].active)
 		snprintf(cur_ssid, sizeof cur_ssid, "%s", nets[0].ssid);
+
+	for (int i = 0; keep_net[0] && i < nnets; i++)
+		if (!strcmp(nets[i].ssid, keep_net))
+			sel = 1 + i;
+	for (int i = 0; keep_vpn[0] && i < nvpns; i++)
+		if (!strcmp(vpns[i].conn, keep_vpn))
+			sel = 1 + nnets + i;
 }
 
 static gboolean refresh_cb(gpointer u)
