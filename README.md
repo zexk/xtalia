@@ -1,7 +1,7 @@
 # xtalia
 
 Control center for X11: one window with tabs for audio, music, network, bluetooth,
-calendar, notifications, power, monitor, services, ports, processes and system, plus a screen grabber.
+calendar, notifications, power, monitor, services, ports, processes and system, plus a screen grabber and an app launcher.
 Talks to PipeWire or PulseAudio, mpd, NetworkManager, BlueZ, systemd and dunst.
 
 ![monitor tab](docs/screenshot.png)
@@ -20,6 +20,7 @@ From another flake:
 inputs.xtalia.lib.${system}.mkXtalia {
   services = [ "sshd.service" "pipewire*.service" ]; # unit globs, system and user
   sites = [ "example.org" "example.org/docs/" ];     # checked over https
+  terminal = "alacritty";                            # runs console programs with -e
 }
 ```
 
@@ -51,3 +52,16 @@ monitor, `h` `j` `k` `l` move the pointer a pixel. Then:
 | `q` | copy QR or barcode contents |
 | `c` | copy the color under the pointer |
 | `Esc`, right click | back, then quit |
+
+`xtalia launch` lists desktop apps and the commands on `PATH`. Type to filter: letters match
+in order with gaps allowed, exact and prefix matches first, then the tightest. A command
+followed by arguments, or anything with a `/` in the first word, runs as typed.
+
+| key | action |
+|---|---|
+| `Enter` | run |
+| `Shift+Enter` | run in a terminal |
+| `Up` `Down`, `Ctrl` or `Alt` with `j` `k` | move |
+| `Tab` | copy the selected name to the input |
+| `Ctrl+w`, `Ctrl+u` | delete word, clear |
+| `Esc` | close |

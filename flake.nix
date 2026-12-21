@@ -47,6 +47,8 @@
             services ? [ ],
             # services tab: host[/path] checked over https, e.g. [ "example.org" ]
             sites ? [ ],
+            # launch: runs console programs as `terminal -e command`, looked up on PATH
+            terminal ? "alacritty",
             # grab: languages tesseract reads; grab.c asks for eng+jpn
             ocr ? pkgs.tesseract.override {
               enableLanguages = [
@@ -76,6 +78,7 @@
             #define XCLIP "${pkgs.xclip}/bin/xclip"
             #define TESSERACT "${ocr}/bin/tesseract"
             #define ZBARIMG "${pkgs.zbar}/bin/zbarimg"
+            #define TERMINAL "${terminal}"
             #define FONT_PX ${toString fontPx}
             #define TAB_FONT_PX ${toString tabFontPx}
             #define COL_BG0 ${hex p.backgrounds.bg0}

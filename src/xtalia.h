@@ -10,6 +10,7 @@
 #define PAD (8 * PX)
 #define LINE (FONT_PX + 4 * PX)
 #define CHAR_W (FONT_PX / 2) /* Tessera Mono cell is 1:2 */
+#define BORDER 3 /* dunst frame_width, oxwm border width */
 
 /* Coordinates passed to draw and click are window coordinates. */
 struct tab {
@@ -52,10 +53,14 @@ int ui_follow(int *scroll, int i, int n, int vis);
 int ui_text(cairo_t *cr, PangoLayout *l, int x, int y, int w, unsigned col,
 	    const char *s);
 
+/* Centers a w by h window on the monitor under the pointer. */
+void ui_place(Display *d, int w, int h, int *x, int *y);
 /* Grabs the keyboard, and the pointer too unless pointer is None. 0 on failure. */
 int ui_grab_input(Display *d, Window w, Cursor pointer);
 
 /* xtalia grab: freeze the screen, pick a region, window or pixel, act on it. */
 int grab_main(Display *d, PangoFontDescription *font, cairo_font_options_t *fo);
+/* xtalia launch: pick an app or command by typing, run it. */
+int launch_main(Display *d, PangoFontDescription *font, cairo_font_options_t *fo);
 
 #endif

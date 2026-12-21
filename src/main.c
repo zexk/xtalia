@@ -19,7 +19,6 @@
 
 #define WIN_W (760 * PX)
 #define WIN_H (360 * PX)
-#define BORDER 3 /* dunst frame_width, oxwm border width */
 #define TAB_PAD 8
 #define TAB_H (TAB_FONT_PX + TAB_PAD)
 
@@ -349,17 +348,17 @@ static gboolean on_client(gint lfd, GIOCondition c, gpointer u)
 }
 
 /* ponytail: places on the monitor under the pointer; oxwm exposes no focused-monitor hint. */
-static void place(int *x, int *y)
+void ui_place(Display *d, int w, int h, int *x, int *y)
 {
 	Window r, c;
 	int px, py, wx, wy, n;
 	unsigned m;
 	int mx = 0, my = 0;
-	int mw = DisplayWidth(dpy, DefaultScreen(dpy));
-	int mh = DisplayHeight(dpy, DefaultScreen(dpy));
+	int mw = DisplayWidth(d, DefaultScreen(d));
+	int mh = DisplayHeight(d, DefaultScreen(d));
 
-	XQueryPointer(dpy, DefaultRootWindow(dpy), &r, &c, &px, &py, &wx, &wy, &m);
-	XineramaScreenInfo *s = XineramaQueryScreens(dpy, &n);
+	XQueryPointer(d, DefaultRootWindow(d), &r, &c, &px, &py, &wx, &wy, &m);
+	XineramaScreenInfo *s = XineramaQueryScreens(d, &n);
 	for (int i = 0; s && i < n; i++)
 		if (px >= s[i].x_org && px < s[i].x_org + s[i].width &&
 		    py >= s[i].y_org && py < s[i].y_org + s[i].height) {
@@ -369,8 +368,8 @@ static void place(int *x, int *y)
 			mh = s[i].height;
 		}
 	XFree(s);
-	*x = mx + (mw - WIN_W) / 2;
-	*y = my + (mh - WIN_H) / 2;
+	*x = mx + (mw - w) / 2;
+	*y = my + (mh - h) / 2;
 }
 
 /* The WM may still hold the grab from the keybind that spawned us. */
@@ -421,14 +420,15 @@ static void load_fonts(void)
 int main(int argc, char **argv)
 {
 	const char *arg = argc > 1 ? argv[1] : "";
-	if (argc == 2 && !strcmp(arg, "grab")) {
+	int grab = !strcmp(arg, "grab"), launch = !strcmp(arg, "launch");
+	if (argc == 2 && (grab || launch)) {
 		if (!(dpy = XOpenDisplay(NULL)))
 			die("cannot open display");
 		load_fonts();
-		return grab_main(dpy, tab_font, fontopts);
+		return grab ? grab_main(dpy, tab_font, fontopts) : launch_main(dpy, font, fontopts);
 	}
 	if (argc > 2 || (arg[0] && tab_index(arg) < 0)) {
-		fputs("usage: xtalia [tab | grab]\ntabs:", stderr);
+		fputs("usage: xtalia [tab | grab | launch]\ntabs:", stderr);
 		for (int i = 0; i < NTABS; i++)
 			fprintf(stderr, " %s", tabs[i]->name);
 		fputc('\n', stderr);
@@ -442,7 +442,7 @@ int main(int argc, char **argv)
 	if (!(dpy = XOpenDisplay(NULL)))
 		die("cannot open display");
 	int x, y;
-	place(&x, &y);
+	ui_place(dpy, WIN_W, WIN_H, &x, &y);
 	XSetWindowAttributes wa = {
 		.override_redirect = True,
 		.event_mask = ExposureMask | KeyPressMask | ButtonPressMask,
